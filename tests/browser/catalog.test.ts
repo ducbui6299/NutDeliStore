@@ -48,6 +48,15 @@ test("Admin maintains Categories and plain-text draft Products with persistence 
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      /hydration|did not match|server rendered|cannot be a descendant/i.test(
+        message.text(),
+      )
+    )
+      errors.push(message.text());
+  });
   await login(page);
   await page.getByRole("link", { name: "Danh mục", exact: true }).click();
   await expect(page.getByText("Chưa có danh mục phù hợp.")).toBeVisible();
@@ -70,6 +79,13 @@ test("Admin maintains Categories and plain-text draft Products with persistence 
   await page.getByRole("link", { name: "Sản phẩm", exact: true }).click();
   await expect(page.getByText("Chưa có sản phẩm phù hợp.")).toBeVisible();
   await page.getByRole("button", { name: "Thêm sản phẩm nháp" }).click();
+  await page.getByRole("button", { name: "Lưu sản phẩm", exact: true }).click();
+  await expect(
+    page.getByText("Nhập tên sản phẩm (tối đa 160 ký tự)."),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Vui lòng chọn danh mục.", { exact: true }),
+  ).toBeVisible();
   const name = "<script>window.catalogUnsafe=true</script>";
   const description =
     'Thành phần: hạnh nhân\nKhối lượng: 250g\n<img src=x onerror="window.catalogUnsafe=true">';
@@ -143,6 +159,15 @@ test("large server pages virtualize rows and preserve ID actions and keyboard fo
   const fixture = await fixtureProducts(135);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      /hydration|did not match|server rendered|cannot be a descendant/i.test(
+        message.text(),
+      )
+    )
+      errors.push(message.text());
+  });
   await login(page);
   await page.goto("/admin/products?limit=100&sort=name-asc");
   const scroller = page.getByRole("region", {
@@ -308,4 +333,23 @@ test("Category options remain paged while selecting an entry beyond the first hu
   await expect(
     page.getByRole("radio", { name: "Nhóm 104", exact: true }),
   ).toBeChecked();
+});
+
+test("a failed list request shows safe feedback and retries against the real API", async ({
+  page,
+}) => {
+  await fixtureProducts(10);
+  await login(page);
+  await page.route(
+    "**/api/admin/products?**",
+    (route) => route.abort("failed"),
+    { times: 1 },
+  );
+  await page.goto("/admin/products");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Chưa thể tải dữ liệu. Vui lòng thử lại.",
+  );
+  await page.getByRole("button", { name: "Thử lại", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Sửa Hạt/ })).toHaveCount(10);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
