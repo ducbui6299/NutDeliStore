@@ -40,8 +40,18 @@ function productSummary(item: ProductDocument): AdminProductSummary {
     updatedAt: item.updatedAt.toISOString(),
   };
 }
-function productDto(item: ProductDocument): AdminProduct {
-  return { ...productSummary(item), description: item.description };
+export function productDto(item: ProductDocument): AdminProduct {
+  const id = item._id.toHexString();
+  return {
+    ...productSummary(item),
+    description: item.description,
+    revision: item.revision ?? 0,
+    gallery: (item.gallery ?? []).map((image) => ({
+      ...image,
+      url: "/api/admin/products/" + id + "/gallery/" + image.id,
+    })),
+    thumbnailId: item.thumbnailId ?? null,
+  };
 }
 function missing(): never {
   throw new CatalogError(

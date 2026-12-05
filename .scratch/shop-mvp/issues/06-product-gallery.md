@@ -4,7 +4,7 @@
 
 **Blocked by:** [04: Admin quản lý danh mục và soạn sản phẩm nháp](04-draft-catalog.md)
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 **Spec:** [NutDeli MVP](../spec.md)
 

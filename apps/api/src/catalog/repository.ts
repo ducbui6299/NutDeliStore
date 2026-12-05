@@ -11,7 +11,11 @@ export interface ListQuery {
   skip: number;
   q: string;
 }
+import type { StoredImage } from "../media/storage.js";
 export interface ProductDocument {
+  revision: number;
+  gallery: StoredImage[];
+  thumbnailId: string | null;
   _id: ObjectId;
   name: string;
   description: string;
@@ -99,6 +103,9 @@ export function catalogRepository(database: Db) {
         _id: new ObjectId(),
         ...input,
         status: "draft",
+        revision: 0,
+        gallery: [],
+        thumbnailId: null,
         createdAt: now,
         updatedAt: now,
       };
@@ -108,7 +115,26 @@ export function catalogRepository(database: Db) {
     updateProduct: (id: string, patch: ProductPatch) =>
       products.findOneAndUpdate(
         { _id: new ObjectId(id) },
-        { $set: { ...patch, updatedAt: new Date() } },
+        { $set: { ...patch, updatedAt: new Date() }, $inc: { revision: 1 } },
+        { returnDocument: "after" },
+      ),
+    updateGallery: (
+      id: string,
+      revision: number,
+      gallery: StoredImage[],
+      thumbnailId: string | null,
+    ) =>
+      products.findOneAndUpdate(
+        {
+          _id: new ObjectId(id),
+          ...(revision === 0
+            ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] }
+            : { revision }),
+        },
+        {
+          $set: { gallery, thumbnailId, updatedAt: new Date() },
+          $inc: { revision: 1 },
+        },
         { returnDocument: "after" },
       ),
     async listCategories(query: ListQuery) {

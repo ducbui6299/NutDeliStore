@@ -1,3 +1,6 @@
+import { mediaStorage } from "./media/storage.js";
+import { galleryService } from "./catalog/gallery-service.js";
+import { galleryRouter } from "./catalog/gallery-http.js";
 import { catalogRepository } from "./catalog/repository.js";
 import { catalogService } from "./catalog/service.js";
 import { catalogRouter } from "./catalog/http.js";
@@ -10,7 +13,9 @@ import { settingsRepository } from "./settings/repository.js";
 import { settingsService } from "./settings/service.js";
 export function createApp(
   database: Db,
-  options: { webOrigin: string } & Partial<Omit<AuthOptions, "webOrigin">>,
+  options: { webOrigin: string; uploadDir?: string } & Partial<
+    Omit<AuthOptions, "webOrigin">
+  >,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -61,6 +66,15 @@ export function createApp(
   app.use(
     "/api/admin",
     catalogRouter(catalogService(catalogRepository(database))),
+  );
+  app.use(
+    "/api/admin",
+    galleryRouter(
+      galleryService(
+        catalogRepository(database),
+        mediaStorage(options.uploadDir ?? process.env.UPLOAD_DIR ?? ""),
+      ),
+    ),
   );
   app.post("/api/admin/password", auth.changePassword);
   app.use((_request, response) => {

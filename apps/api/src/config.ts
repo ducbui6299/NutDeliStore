@@ -16,7 +16,10 @@ const schema = z.object({
   WEB_ORIGIN: z.url().refine((value) => new URL(value).origin === value),
   SESSION_SECRET: z.string().min(32),
   COOKIE_SECURE: z.enum(["true", "false"]),
-  UPLOAD_DIR: z.string().min(1),
+  UPLOAD_DIR: z
+    .string()
+    .min(1)
+    .refine(path.isAbsolute, "Absolute persistent media directory required"),
 });
 export function loadConfig(environment: NodeJS.ProcessEnv = process.env) {
   const result = schema.safeParse(environment);
