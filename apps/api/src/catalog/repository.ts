@@ -1,0 +1,149 @@
+import { ObjectId, type Db, type Sort } from "mongodb";
+export interface CategoryDocument {
+  _id: ObjectId;
+  name: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+export interface ListQuery {
+  page: number;
+  limit: number;
+  skip: number;
+  q: string;
+}
+export interface ProductDocument {
+  _id: ObjectId;
+  name: string;
+  description: string;
+  categoryId: string;
+  status: "draft" | "hidden";
+  createdAt: Date;
+  updatedAt: Date;
+}
+export interface ProductListQuery extends ListQuery {
+  categoryId?: string;
+  status?: "draft" | "hidden";
+  sort: "newest" | "name-asc" | "name-desc";
+}
+export type ProductInput = Pick<
+  ProductDocument,
+  "name" | "description" | "categoryId"
+>;
+export type ProductPatch = Partial<
+  ProductInput & Pick<ProductDocument, "status">
+>;
+function escapeLiteral(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+export function catalogRepository(database: Db) {
+  const categories = database.collection<CategoryDocument>("categories");
+  const products = database.collection<ProductDocument>("products");
+  let indexes: Promise<unknown> | undefined;
+  function ensureIndexes() {
+    indexes ??= Promise.all([
+      categories.createIndex({ name: 1, _id: 1 }),
+      products.createIndex({ createdAt: -1, _id: -1 }),
+      products.createIndex({ name: 1, _id: 1 }),
+      products.createIndex({
+        status: 1,
+        categoryId: 1,
+        createdAt: -1,
+        _id: -1,
+      }),
+    ]).catch((error) => {
+      indexes = undefined;
+      throw error;
+    });
+    return indexes;
+  }
+
+  return {
+    async listProducts(query: ProductListQuery) {
+      await ensureIndexes();
+      const filter = {
+        ...(query.q
+          ? { name: { $regex: escapeLiteral(query.q), $options: "i" } }
+          : {}),
+        ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+        ...(query.status ? { status: query.status } : {}),
+      };
+      const direction = query.sort === "name-desc" ? -1 : 1;
+      const sort: Sort =
+        query.sort === "newest"
+          ? { createdAt: -1 as const, _id: -1 as const }
+          : { name: direction as 1 | -1, _id: direction as 1 | -1 };
+      const [items, total] = await Promise.all([
+        products
+          .find(filter, {
+            projection: {
+              _id: 1,
+              name: 1,
+              categoryId: 1,
+              status: 1,
+              createdAt: 1,
+              updatedAt: 1,
+            },
+          })
+          .sort(sort)
+          .skip(query.skip)
+          .limit(query.limit)
+          .toArray(),
+        products.countDocuments(filter),
+      ]);
+      return { items, total };
+    },
+    findProduct: (id: string) => products.findOne({ _id: new ObjectId(id) }),
+    async createProduct(input: ProductInput) {
+      const now = new Date();
+      const item: ProductDocument = {
+        _id: new ObjectId(),
+        ...input,
+        status: "draft",
+        createdAt: now,
+        updatedAt: now,
+      };
+      await products.insertOne(item);
+      return item;
+    },
+    updateProduct: (id: string, patch: ProductPatch) =>
+      products.findOneAndUpdate(
+        { _id: new ObjectId(id) },
+        { $set: { ...patch, updatedAt: new Date() } },
+        { returnDocument: "after" },
+      ),
+    async listCategories(query: ListQuery) {
+      await ensureIndexes();
+      const filter = query.q
+        ? { name: { $regex: escapeLiteral(query.q), $options: "i" } }
+        : {};
+      const [items, total] = await Promise.all([
+        categories
+          .find(filter)
+          .sort({ name: 1, _id: 1 })
+          .skip(query.skip)
+          .limit(query.limit)
+          .toArray(),
+        categories.countDocuments(filter),
+      ]);
+      return { items, total };
+    },
+    findCategory: (id: string) => categories.findOne({ _id: new ObjectId(id) }),
+    async createCategory(name: string) {
+      const now = new Date();
+      const item: CategoryDocument = {
+        _id: new ObjectId(),
+        name,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await categories.insertOne(item);
+      return item;
+    },
+    updateCategory: (id: string, name: string) =>
+      categories.findOneAndUpdate(
+        { _id: new ObjectId(id) },
+        { $set: { name, updatedAt: new Date() } },
+        { returnDocument: "after" },
+      ),
+  };
+}
