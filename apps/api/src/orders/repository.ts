@@ -1,5 +1,9 @@
 import { ObjectId, type ClientSession, type Db } from "mongodb";
-import type { OrderReceipt, QuoteLine } from "@nutdeli/contracts";
+import {
+  VARIANT_LIMITS,
+  type OrderReceipt,
+  type QuoteLine,
+} from "@nutdeli/contracts";
 import type { ProductDocument } from "../catalog/repository.js";
 export interface OrderDocument extends Omit<
   OrderReceipt,
@@ -78,11 +82,12 @@ export function orderRepository(database: Db) {
       id: string,
       expectedStatus: OrderDocument["status"],
       status: OrderDocument["status"],
+      session?: ClientSession,
     ) =>
       orders.findOneAndUpdate(
         { _id: new ObjectId(id), status: expectedStatus },
         { $set: { status, updatedAt: new Date() } },
-        { returnDocument: "after" },
+        { returnDocument: "after", ...(session ? { session } : {}) },
       ),
     findCode: (code: string) => orders.findOne({ code }),
     async transaction<T>(work: (session: ClientSession) => Promise<T>) {
@@ -118,6 +123,57 @@ export function orderRepository(database: Db) {
               "variants.$.inventoryBalance": -line.quantity,
               revision: 1,
             },
+            $set: { updatedAt: new Date() },
+          },
+          { session },
+        );
+      return result.matchedCount === 1;
+    },
+    async restore(
+      line: OrderDocument["lines"][number],
+      session: ClientSession,
+    ) {
+      const quantity = line.stockTrackedQuantity;
+      const product = await database
+        .collection<ProductDocument>("products")
+        .findOne(
+          { _id: new ObjectId(line.productId) },
+          { session, projection: { variants: 1, revision: 1 } },
+        );
+      const variant = product?.variants.find(
+        (item) => item.id === line.variantId,
+      );
+      // Validate numbers in JavaScript: MongoDB $mod coerces fractional field values.
+      if (
+        !product ||
+        !variant ||
+        !Number.isSafeInteger(product.revision) ||
+        product.revision < 0 ||
+        product.revision >= Number.MAX_SAFE_INTEGER ||
+        !Number.isSafeInteger(variant.inventoryBalance) ||
+        variant.inventoryBalance < 0 ||
+        variant.inventoryBalance > VARIANT_LIMITS.stock - quantity
+      )
+        return false;
+      const result = await database
+        .collection<ProductDocument>("products")
+        .updateOne(
+          {
+            _id: new ObjectId(line.productId),
+            revision: {
+              $gte: 0,
+              $lte: Number.MAX_SAFE_INTEGER - 1,
+              $mod: [1, 0],
+            },
+            variants: {
+              $elemMatch: {
+                id: line.variantId,
+                inventoryBalance: variant.inventoryBalance,
+              },
+            },
+          },
+          {
+            $inc: { "variants.$.inventoryBalance": quantity, revision: 1 },
             $set: { updatedAt: new Date() },
           },
           { session },
