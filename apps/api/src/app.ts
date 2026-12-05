@@ -62,6 +62,7 @@ export function createApp(
     "/api/admin",
     catalogRouter(catalogService(catalogRepository(database))),
   );
+  app.post("/api/admin/password", auth.changePassword);
   app.use((_request, response) => {
     response.status(404).json({
       error: { code: "NOT_FOUND", message: "Không tìm thấy nội dung." },

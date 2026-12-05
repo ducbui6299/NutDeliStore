@@ -21,7 +21,7 @@ Persistent database files, the replica-set keyfile and private owner credentials
 
 The first setup creates ignored .env, .env.test and apps/web/.env.local files with random private credentials. Repeating setup preserves both data and existing environment files; another worktree can run setup to create its missing environment files using the same isolated project instance. The application has readWrite permission only on nutdeli; its test identity has readWrite only on its designated test database. The owner identity is used exclusively by local setup/stop/test-provisioning commands. db:verify checks authentication, denied anonymous/cross-database access, and real transaction commit/rollback.
 
-seed:settings inserts the initial shop configuration only if absent. It never resets an existing shop name, shipping fee, orders or other data. There are no reusable default admin credentials. Use the private admin provisioning command below. Password changes/reset and catalog/demo seed commands belong to later tickets.
+seed:settings inserts the initial shop configuration only if absent. It never resets an existing shop name, shipping fee, orders or other data. There are no reusable default admin credentials. Use the private admin provisioning command below. Password changes and deliberate local reset are documented below; catalog/demo seed commands belong to later tickets.
 
 ## Environment
 
@@ -116,7 +116,21 @@ Create a private UTF-8 JSON file with `username` and `password` fields. Username
 npm.cmd run admin:provision -- --file D:\DannyStore\.runtime\admin-credentials.json
 ```
 
-Provisioning hashes the password with Argon2id (64 MiB, three iterations, parallelism one), creates the sole owner only once and refuses to overwrite an existing owner. It prints no credentials. The local owner has been provisioned using fresh random credentials in the private file above; open that file locally to retrieve them. Other installations must supply their own private file. Demo/settings seed commands never replace this password. Password changes/reset belong to ticket 12.
+Provisioning hashes the password with Argon2id (64 MiB, three iterations, parallelism one), creates the sole owner only once and refuses to overwrite an existing owner. It prints no credentials. The local owner has been provisioned using fresh random credentials in the private file above; open that file locally to retrieve them. Other installations must supply their own private file. Demo/settings seed commands never replace this password. Password changes and deliberate local reset are documented below.
+
+### Change or recover the admin password
+
+After signing in, open **Đổi mật khẩu** at `/admin/password`. Supply the current password and a new password of 12–128 characters, then confirm it. Backend validation rejects wrong current passwords and unexpected fields. Success signs out every session and returns to login with Vietnamese feedback; sign in with the new password.
+
+For deliberate recovery when you cannot sign in, create a separate private UTF-8 JSON file under canonical ignored `.runtime/`, containing the **existing** `username` and a fresh `password` (12–128 characters). Keep private filesystem permissions and never pass the password on the command line. Do not overwrite the original provisioning file as part of an automated test or seed.
+
+```powershell
+npm.cmd run admin:reset-password -- --file D:\DannyStore\.runtime\admin-reset.json
+```
+
+The reset command uses the current worktree's `.env` database. Confirm that environment targets the intended local shop before running it. It replaces only the existing owner's password, refuses a missing/mismatched owner, revokes all sessions and prints no credentials. It never creates an account or changes its username. If credentials changed concurrently, the command fails safely; rerun it deliberately after checking the result. Delete the recovery file when you no longer need it; the original private provisioning file retains its original contents and may no longer contain the active password.
+
+Both operations atomically replace the Argon2id hash and increment `authVersion`, then remove sessions. An in-flight password change must still match the version whose password it verified; an older change cannot overwrite a concurrent reset. A late login keeps its captured version and fails authorization after revocation. Provisioning and normal seeds remain separate from reset and preserve existing credentials.
 
 `POST /api/admin/login` requires the exact configured Origin (or a trusted Referer when Origin is absent), JSON Content-Type and `X-CSRF-Token: login`. This custom-header plus trusted-origin protocol prevents login CSRF without creating anonymous sessions. Successful login rotates any presented session, returns `{admin:{username},csrfToken}` and sets an opaque random cookie. `GET /api/admin/session` validates the current Admin and returns the same browser-safe session shape. `POST /api/admin/logout` requires the returned session-bound `X-CSRF-Token` and trusted Origin/Referer, revokes every session for the single owner, and clears the cookie.
 

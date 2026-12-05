@@ -1,4 +1,4 @@
-﻿import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import type { Request, RequestHandler, Response } from "express";
 import type { Db } from "mongodb";
 import { authRepository, ABSOLUTE_MS } from "./repository.js";
@@ -144,5 +144,39 @@ export function createAdminAuth(database: Db, options: AuthOptions) {
     audit("admin_logout");
     response.status(204).end();
   };
-  return { login, requireAdmin, session, logout };
+  const changePassword: RequestHandler = async (request, response) => {
+    const result = await service.changePassword(
+      response.locals.admin.id,
+      response.locals.admin.authVersion,
+      request.body,
+    );
+    if (result.kind === "invalid") {
+      fail(
+        response,
+        400,
+        "INVALID_PASSWORD",
+        "Mật khẩu mới phải có từ 12 đến 128 ký tự. Vui lòng kiểm tra dữ liệu.",
+      );
+      return;
+    }
+    if (result.kind === "incorrect") {
+      audit("admin_password_change_failed");
+      fail(
+        response,
+        400,
+        "CURRENT_PASSWORD_INCORRECT",
+        "Mật khẩu hiện tại không đúng.",
+      );
+      return;
+    }
+    if (result.kind === "expired") {
+      response.clearCookie(cookieName, cookieOptions);
+      fail(response, 401, "AUTH_REQUIRED", "Vui lòng đăng nhập quản trị.");
+      return;
+    }
+    response.clearCookie(cookieName, cookieOptions);
+    audit("admin_password_changed");
+    response.status(204).end();
+  };
+  return { login, requireAdmin, session, logout, changePassword };
 }
