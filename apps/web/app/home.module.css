@@ -1,0 +1,56 @@
+.shell {
+  min-height: 100vh;
+  padding: 0 6vw 4rem;
+}
+.header {
+  border-bottom: 1px solid #dce2d5;
+  padding: 1.5rem 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+.brand {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #367e2e;
+}
+.intro {
+  padding: clamp(3rem, 8vw, 7rem) 0 3rem;
+  max-width: 780px;
+}
+.title {
+  font-size: clamp(3.1rem, 9vw, 6.5rem);
+  line-height: 1.03;
+  letter-spacing: -0.05em;
+  margin: 1rem 0 1.5rem;
+  overflow-wrap: anywhere;
+}
+.caption {
+  max-width: 520px;
+  line-height: 1.8;
+}
+.card {
+  background: #f0f3e8;
+  border: 1px solid #dce2d5;
+  border-radius: 20px;
+  padding: 1.5rem;
+  max-width: 760px;
+}
+.footer {
+  padding-top: 4rem;
+  color: #5f705e;
+  font-size: 0.85rem;
+}
+@media (max-width: 36em) {
+  .shell {
+    padding-inline: 1.25rem;
+  }
+  .header {
+    align-items: flex-start;
+  }
+  .intro {
+    padding-top: 3.25rem;
+  }
+}
