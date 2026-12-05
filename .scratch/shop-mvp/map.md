@@ -19,6 +19,7 @@
 
 - [08: Tìm kiếm, lọc và sắp xếp](issues/08-catalog-discovery.md) đã resolved: public query áp dụng published/name/category/price và sort trước phân trang, mặc định 24/cap 100, priceFrom theo mọi quy cách active kể cả hết tồn. UI Mantine giữ URL/reset/abort, category options phân trang riêng, reload/back/forward và retry; giữ ShopBrand/metadata ticket13. API 51/51; discovery development 6/6; 24 ca production liên quan đạt qua lượt 22/24 và 4/4 targeted sau sửa locator mơ hồ; typecheck/lint và hai build đạt. [ADR0008](../../docs/adr/0008-public-catalog-discovery.md) ghi explain thực tế và giới hạn substring/offset.
 
+- [09: Giỏ hàng và báo giá](issues/09-cart-and-quote.md) đã resolved: giỏ khách bền qua reload, tạm tính tức thì và báo giá BE từ quy cách/phí hiện hành, không giữ tồn, lỗi theo dòng và bỏ qua phản hồi cũ. Fingerprint kinh tế nhận biết cả thay đổi giá/phí bù trừ; service/repository truyền session cho transaction ticket10. Sau merge08: API57/57, browser production28/28 cho cart/discovery/home/storefront desktop/mobile, typecheck/lint và hai production build đạt; xem ticket và [ADR0009](../../docs/adr/0009-cart-and-quote.md) cho bằng chứng/browser và handoff.
 ## Fog
 
 - Ticket09 nối lựa chọn quy cách rõ ràng vào giỏ hàng; ticket08 đã hoàn tất truy vấn/điều khiển discovery.
