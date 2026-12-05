@@ -4,6 +4,8 @@ import type {
   Page,
   AdminProduct,
   AdminProductSummary,
+  PublicProduct,
+  PublicProductSummary,
 } from "@nutdeli/contracts";
 import type {
   catalogRepository,
@@ -86,6 +88,63 @@ export function catalogService(
   repository: ReturnType<typeof catalogRepository>,
 ) {
   return {
+    async publish(id: string, revision: number) {
+      const item = await repository.findProduct(id);
+      if (!item) return missing();
+      if ((item.revision ?? 0) !== revision) conflict();
+      if (
+        !(await repository.findCategory(item.categoryId)) ||
+        !publishable(item)
+      )
+        throw new CatalogError(
+          400,
+          "PUBLICATION_REQUIREMENTS",
+          "Công khai cần danh mục, ít nhất một quy cách đang bán hợp lệ và từ một đến năm ảnh có ảnh đại diện.",
+        );
+      const priceFrom = Math.min(
+        ...item.variants
+          .filter((variant) => variant.active)
+          .map((variant) => variant.price),
+      );
+      const result = await repository.publish(id, revision, priceFrom);
+      if (!result) conflict();
+      return productDto(result);
+    },
+    async listPublicProducts(
+      query: ListQuery,
+    ): Promise<Page<PublicProductSummary>> {
+      const { items, total } = await repository.listPublicProducts(query);
+      return {
+        items: items.map(publicSummary),
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      };
+    },
+    async getPublicProduct(id: string): Promise<PublicProduct> {
+      const item = await repository.findProduct(id);
+      if (!item || item.status !== "published") return missing();
+      return {
+        ...publicSummary(item),
+        description: item.description,
+        gallery: item.gallery.map((image) => publicImage(item, image)),
+        variants: item.variants
+          .filter((v) => v.active)
+          .map((v) => ({
+            id: v.id,
+            label: v.label,
+            price: v.price,
+            available: v.mode === "pre-order" || v.inventoryBalance > 0,
+            ...(v.mode === "in-stock"
+              ? { mode: "in-stock" as const }
+              : {
+                  mode: "pre-order" as const,
+                  preparationEstimate: v.preparationEstimate!,
+                }),
+          })),
+      };
+    },
     async listProducts(
       query: ProductListQuery,
     ): Promise<Page<AdminProductSummary>> {
@@ -161,6 +220,15 @@ export function catalogService(
       const updated = current
         ? variants.map((value) => (value.id === current.id ? variant : value))
         : [...variants, variant];
+      if (
+        product.status === "published" &&
+        !updated.some((value) => value.active)
+      )
+        throw new CatalogError(
+          400,
+          "PUBLISHED_VARIANT_REQUIRED",
+          "Sản phẩm công khai cần ít nhất một quy cách đang bán.",
+        );
       const activePrices = updated
         .filter((value) => value.active)
         .map((value) => value.price);
@@ -206,5 +274,60 @@ function conflict(): never {
     409,
     "PRODUCT_CONFLICT",
     "Sản phẩm đã thay đổi. Tải lại trước khi lưu để giữ dữ liệu mới nhất.",
+  );
+}
+
+function publicImage(
+  item: ProductDocument,
+  image: ProductDocument["gallery"][number],
+) {
+  return {
+    id: image.id,
+    width: image.width,
+    height: image.height,
+    url: "/api/products/" + item._id.toHexString() + "/gallery/" + image.id,
+  };
+}
+function publicSummary(item: ProductDocument): PublicProductSummary {
+  return {
+    id: item._id.toHexString(),
+    name: item.name,
+    categoryId: item.categoryId,
+    priceFrom: item.priceFrom!,
+    thumbnail: publicImage(
+      item,
+      item.gallery.find((image) => image.id === item.thumbnailId)!,
+    ),
+  };
+}
+function publishable(item: ProductDocument): boolean {
+  const gallery = item.gallery ?? [];
+  const variants = item.variants ?? [];
+  return (
+    gallery.length >= 1 &&
+    gallery.length <= 5 &&
+    new Set(gallery.map((image) => image.id)).size === gallery.length &&
+    gallery.filter((image) => image.id === item.thumbnailId).length === 1 &&
+    variants.length <= 100 &&
+    variants.some((v) => v.active) &&
+    variants
+      .filter((v) => v.active)
+      .every(
+        (v) =>
+          typeof v.label === "string" &&
+          !!v.label.trim() &&
+          v.label.length <= 160 &&
+          Number.isSafeInteger(v.price) &&
+          v.price >= 0 &&
+          v.price <= 1_000_000_000 &&
+          (v.mode === "in-stock"
+            ? Number.isSafeInteger(v.inventoryBalance) &&
+              v.inventoryBalance >= 0 &&
+              v.inventoryBalance <= 1_000_000
+            : v.mode === "pre-order" &&
+              typeof v.preparationEstimate === "string" &&
+              !!v.preparationEstimate.trim() &&
+              v.preparationEstimate.length <= 240),
+      )
   );
 }

@@ -41,10 +41,14 @@ function integer(value: unknown, fallback: number, maximum: number): number {
     invalid();
   return parsed;
 }
-function listQuery(value: unknown, allowed: string[] = []): ListQuery {
+export function listQuery(
+  value: unknown,
+  allowed: string[] = [],
+  defaultLimit = 50,
+): ListQuery {
   const query = keys(value, ["page", "limit", "q", ...allowed]);
   const page = integer(query.page, 1, Number.MAX_SAFE_INTEGER);
-  const limit = integer(query.limit, 50, 100);
+  const limit = integer(query.limit, defaultLimit, 100);
   const skip = (page - 1) * limit;
   if (!Number.isSafeInteger(skip) || skip > 1_000_000) invalid();
   return {
@@ -70,7 +74,8 @@ function productQuery(value: unknown): ProductListQuery {
   if (
     query.status !== undefined &&
     query.status !== "draft" &&
-    query.status !== "hidden"
+    query.status !== "hidden" &&
+    query.status !== "published"
   )
     invalid();
   return {
@@ -81,7 +86,7 @@ function productQuery(value: unknown): ProductListQuery {
       : { categoryId: identifier(query.categoryId) }),
     ...(query.status === undefined
       ? {}
-      : { status: query.status as "draft" | "hidden" }),
+      : { status: query.status as "draft" | "hidden" | "published" }),
   };
 }
 function productPatch(value: unknown): ProductPatch {
@@ -172,6 +177,18 @@ const handle =
   };
 export function catalogRouter(service: ReturnType<typeof catalogService>) {
   const router = Router();
+  router.post(
+    "/products/:id/publish",
+    handle(async (request, response) => {
+      const body = keys(request.body, ["revision"]);
+      response.json(
+        await service.publish(
+          identifier(request.params.id),
+          boundedNumber(body.revision, Number.MAX_SAFE_INTEGER - 1),
+        ),
+      );
+    }),
+  );
   router.post(
     "/products/:id/variants",
     handle(async (request, response) => {

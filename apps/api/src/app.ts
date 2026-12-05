@@ -1,3 +1,5 @@
+import { publicCatalogRouter } from "./catalog/public-http.js";
+
 import { settingsRouter, publicSettingsMediaRouter } from "./settings/http.js";
 import { mediaStorage } from "./media/storage.js";
 import { galleryService } from "./catalog/gallery-service.js";
@@ -58,6 +60,16 @@ export function createApp(
     }
     response.json(shop);
   });
+  app.use(
+    "/api",
+    publicCatalogRouter(
+      catalogService(catalogRepository(database)),
+      galleryService(
+        catalogRepository(database),
+        mediaStorage(options.uploadDir ?? process.env.UPLOAD_DIR ?? ""),
+      ),
+    ),
+  );
   const auth = createAdminAuth(database, {
     webOrigin: options.webOrigin,
     sessionSecret: options.sessionSecret ?? process.env.SESSION_SECRET ?? "",

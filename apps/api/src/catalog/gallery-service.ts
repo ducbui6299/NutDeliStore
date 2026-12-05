@@ -74,9 +74,7 @@ export function galleryService(
           );
         return image;
       });
-      // Publication (07) must use this same revision and reject an empty resulting gallery.
-      // Defend the invariant here too when published status becomes part of the Product contract.
-      if ((item.status as string) === "published" && !gallery.length)
+      if (item.status === "published" && !gallery.length)
         throw new CatalogError(
           400,
           "PUBLISHED_GALLERY_REQUIRED",
@@ -112,8 +110,10 @@ export function galleryService(
       );
       return productDto(result);
     },
-    async file(id: string, imageId: string) {
+    async file(id: string, imageId: string, publicOnly = false) {
       const item = await current(id);
+      if (publicOnly && item.status !== "published")
+        throw new CatalogError(404, "MEDIA_NOT_FOUND", "Không tìm thấy ảnh.");
       if (!(item.gallery ?? []).some((image) => image.id === imageId))
         throw new CatalogError(404, "MEDIA_NOT_FOUND", "Không tìm thấy ảnh.");
       return media.filePath(imageId);

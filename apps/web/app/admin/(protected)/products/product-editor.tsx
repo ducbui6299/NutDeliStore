@@ -18,6 +18,9 @@ export function ProductEditor({
   const session = useAdminSession();
   const [product, setProduct] = useState(item);
   const [pending, setPending] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState("");
+  const [publishNotice, setPublishNotice] = useState("");
   const [error, setError] = useState("");
   const form = useForm({
     initialValues: {
@@ -104,6 +107,81 @@ export function ProductEditor({
           </Button>
         </Stack>
       </form>
+      {product && (
+        <Stack>
+          <Text size="sm">
+            Trạng thái:{" "}
+            {product.status === "published"
+              ? "Đang công khai"
+              : product.status === "hidden"
+                ? "Đã ẩn"
+                : "Nháp"}
+            . Lưu nội dung trước khi công khai.
+          </Text>
+          {product.status !== "published" && (
+            <Button
+              variant="light"
+              loading={publishing}
+              onClick={async () => {
+                setPublishing(true);
+                setPublishError("");
+                setPublishNotice("");
+                try {
+                  const saved = await catalogRequest<AdminProduct>(
+                    "/products/" + product.id + "/publish",
+                    {
+                      method: "POST",
+                      headers: mutationHeaders(session.csrfToken),
+                      body: JSON.stringify({ revision: product.revision }),
+                    },
+                  );
+                  setProduct(saved);
+                  setPublishNotice("Đã công khai sản phẩm.");
+                } catch (error) {
+                  setPublishError(
+                    error instanceof Error
+                      ? error.message
+                      : "Chưa thể công khai sản phẩm.",
+                  );
+                } finally {
+                  setPublishing(false);
+                }
+              }}
+            >
+              Công khai sản phẩm
+            </Button>
+          )}
+          {publishNotice && (
+            <Text role="status" c="green.8">
+              {publishNotice}
+            </Text>
+          )}
+          {publishError && (
+            <Alert role="alert" color="red">
+              {publishError}
+              <Button
+                display="block"
+                mt="sm"
+                variant="subtle"
+                onClick={async () => {
+                  try {
+                    setProduct(
+                      await catalogRequest<AdminProduct>(
+                        "/products/" + product.id,
+                      ),
+                    );
+                    setPublishError("");
+                  } catch {
+                    setPublishError("Chưa thể tải lại sản phẩm.");
+                  }
+                }}
+              >
+                Tải lại sản phẩm
+              </Button>
+            </Alert>
+          )}
+        </Stack>
+      )}
       {product && <VariantEditor product={product} onChanged={setProduct} />}
       {product && <GalleryEditor product={product} onChanged={setProduct} />}
     </Stack>

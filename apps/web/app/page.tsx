@@ -1,4 +1,7 @@
 import { ShopBrand } from "../components/shop-brand";
+import { Suspense } from "react";
+import { Skeleton } from "@mantine/core";
+import { StorefrontGrid } from "./storefront-grid";
 import { Alert, Badge, Container, Text, Title } from "@mantine/core";
 import Link from "next/link";
 import { getPublicSettings } from "../lib/settings";
@@ -12,7 +15,12 @@ export async function generateMetadata() {
     return { title: "Cửa hàng · Hạt lành mỗi ngày" };
   }
 }
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = await searchParams;
   let settings;
   try {
     settings = await getPublicSettings();
@@ -60,22 +68,19 @@ export default async function Home() {
           thực phẩm từ hạt được chọn cho bữa ăn của bạn.
         </Text>
       </section>
-      <section className={classes.card} aria-label="Thông tin cửa hàng">
-        <Title order={2} size="h3">
-          Chào bạn, cửa hàng đang chuẩn bị!
-        </Title>
-        <Text mt="sm" className={classes.caption}>
-          Các sản phẩm hạt và granola sẽ sớm có mặt tại đây. Cảm ơn bạn đã ghé
-          thăm.
-        </Text>
-        <Text mt="md" size="sm" c="green.8">
-          Phí giao hàng cố định:{" "}
-          {new Intl.NumberFormat("vi-VN", {
-            style: "currency",
-            currency: "VND",
-          }).format(settings.shippingFee)}
-        </Text>
-      </section>
+      <Text mb="lg" size="sm" c="green.8">
+        Phí giao hàng cố định:{" "}
+        {new Intl.NumberFormat("vi-VN", {
+          style: "currency",
+          currency: "VND",
+        }).format(settings.shippingFee)}
+      </Text>
+      <Suspense
+        key={JSON.stringify(query)}
+        fallback={<Skeleton height={320} aria-label="Đang tải sản phẩm" />}
+      >
+        <StorefrontGrid query={query} />
+      </Suspense>
       <footer className={classes.footer}>
         {settings.shopName} · Chăm chút từ những điều nhỏ.
       </footer>

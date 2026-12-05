@@ -45,3 +45,18 @@ Validation in the isolated settings suite (API4013 / web3013), 2026-12-05:
 - An earlier development browser run passed3/4: first cold route compilation exceeded the existing5-second assertion window. Production checks passed without increasing assertion timeouts.
 
 Media and MongoDB are not one transaction; an abrupt process/filesystem failure can leave an unreferenced file, as documented for gallery media. Whole-system rebuild/restart and historical Order/quote acceptance remain with ticket14. Owned test servers stopped; worktree retained for the root merger.
+
+
+### Integration follow-up: ticket07 storefront
+
+Merged integration/shop-mvp at ee34816656e7795c4742e9cbf5469c2a8ec90723 into this feature branch. Resolved conflicts by composing the configured ShopBrand header and generated shop-name metadata with ticket07's query-aware Suspense Product grid, SSR detail route and Carousel styles. Both public catalog/media routes and settings/logo routes remain mounted with their separate visibility/authentication rules. README, map and ADR0006 retain both features.
+
+Extended the existing storefront browser journey through the approved real API boundary: publish a Product, save a configured shop name/fee and upload a logo, observe that logo/name/title beside the published grid, then open the SSR detail, choose an option and exercise desktop/mobile gallery navigation.
+
+Combined checks in the same isolated settings suite:
+
+- npm.cmd run test:api: 47/47 passed.
+- npm.cmd run typecheck passed; after the added integration assertions, node node_modules/typescript/bin/tsc -p tsconfig.tools.json also passed. npm.cmd run lint passed on final code.
+- $env:API_INTERNAL_URL='http://127.0.0.1:4013'; npm.cmd run build: both production builds passed.
+- $env:TEST_PRODUCTION='true'; npm.cmd run test:browser -- tests/browser/home.test.ts tests/browser/shop-settings.test.ts tests/browser/storefront.test.ts: 18/18 passed on desktop/mobile, including configured SSR branding, missing settings, admin persistence/validation/concurrency, published paging/private-link denial, product gallery and availability feedback.
+- git diff --check passed. Owned API4013/web3013 listeners stopped after Playwright; worktree retained for the root merger.

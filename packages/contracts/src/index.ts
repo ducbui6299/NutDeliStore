@@ -27,7 +27,7 @@ export interface Category {
   updatedAt: string;
 }
 
-export type ProductStatus = "draft" | "hidden";
+export type ProductStatus = "draft" | "hidden" | "published";
 export interface AdminProductSummary {
   id: string;
   name: string;
@@ -68,3 +68,22 @@ export type ProductVariant = VariantBase &
     | { mode: "in-stock"; stock: number }
     | { mode: "pre-order"; preparationEstimate: string }
   );
+
+export interface PublicProductSummary {
+  id: string;
+  name: string;
+  categoryId: string;
+  priceFrom: number;
+  thumbnail: ProductImage;
+}
+export type PublicVariant = {
+  id: string;
+  label: string;
+  price: number;
+  available: boolean;
+} & ({ mode: "in-stock" } | { mode: "pre-order"; preparationEstimate: string });
+export interface PublicProduct extends PublicProductSummary {
+  description: string;
+  gallery: ProductImage[];
+  variants: PublicVariant[];
+}
