@@ -158,7 +158,14 @@ export interface AdminOrderSummary {
 export interface AdminOrder extends OrderReceipt {
   id: string;
 }
-export interface OrderProgressCommand {
-  expectedStatus: "pending" | "confirmed" | "shipping";
-  status: "confirmed" | "shipping" | "completed";
-}
+export type OrderProgressCommand =
+  | {
+      expectedStatus: "pending" | "confirmed" | "shipping";
+      status: "confirmed" | "shipping" | "completed";
+    }
+  | { expectedStatus: "pending" | "confirmed"; status: "cancelled" }
+  | {
+      expectedStatus: "shipping";
+      status: "returned";
+      physicallyReceived: true;
+    };

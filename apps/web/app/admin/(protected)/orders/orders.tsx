@@ -6,7 +6,16 @@ import {
   useState,
   type ComponentPropsWithoutRef,
 } from "react";
-import { Alert, Button, Group, Modal, Stack, Text, Title } from "@mantine/core";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Group,
+  Modal,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
 import { TableVirtuoso } from "react-virtuoso";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type {
@@ -88,6 +97,10 @@ export function Orders() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [confirmation, setConfirmation] = useState<
+    "cancelled" | "returned" | null
+  >(null);
+  const [physicallyReceived, setPhysicallyReceived] = useState(false);
   const actions = useRef(new Map<string, HTMLButtonElement>()),
     results = useRef<HTMLDivElement>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -126,9 +139,9 @@ export function Orders() {
     for (const [name, value] of Object.entries(changes)) next.set(name, value);
     router.push(pathname + "?" + next, { scroll: false });
   }
-  async function advance(order: AdminOrder) {
-    if (busy || !(order.status in steps)) return;
-    const step = steps[order.status as keyof typeof steps];
+  async function advance(order: AdminOrder, target?: "cancelled" | "returned") {
+    if (busy || (!target && !(order.status in steps))) return;
+    const status = target ?? steps[order.status as keyof typeof steps].status;
     setBusy(true);
     setError("");
     setNotice("");
@@ -138,10 +151,17 @@ export function Orders() {
         headers: mutationHeaders(session.csrfToken),
         body: JSON.stringify({
           expectedStatus: order.status,
-          status: step.status,
+          status,
+          ...(status === "returned" ? { physicallyReceived } : {}),
         }),
       });
-      setNotice("Đã cập nhật trạng thái đơn hàng.");
+      setNotice(
+        status === "cancelled"
+          ? "Đã hủy đơn và cộng trả tồn Hàng có sẵn ban đầu. Hàng đặt trước không thay đổi tồn."
+          : status === "returned"
+            ? "Đã ghi nhận hoàn hàng và cộng trả tồn Hàng có sẵn ban đầu. Hàng đặt trước không thay đổi tồn."
+            : "Đã cập nhật trạng thái đơn hàng.",
+      );
       restoreAfterLoad.current = true;
       setVersion((value) => value + 1);
       setDetailVersion((value) => value + 1);
@@ -150,6 +170,8 @@ export function Orders() {
         cause instanceof Error ? cause.message : "Chưa thể cập nhật đơn hàng.",
       );
     } finally {
+      setConfirmation(null);
+      setPhysicallyReceived(false);
       setBusy(false);
     }
   }
@@ -188,6 +210,8 @@ export function Orders() {
               } else actions.current.delete(item.id);
             }}
             onClick={() => {
+              setConfirmation(null);
+              setPhysicallyReceived(false);
               setFocusId(item.id);
               setError("");
               setNotice("");
@@ -273,8 +297,8 @@ export function Orders() {
         title="Chi tiết đơn hàng"
         size="lg"
         closeButtonProps={{ "aria-label": "Đóng", disabled: busy }}
-        closeOnEscape={!busy}
-        closeOnClickOutside={!busy}
+        closeOnEscape={!busy && !confirmation}
+        closeOnClickOutside={!busy && !confirmation}
         returnFocus={false}
         onExitTransitionEnd={restoreFocus}
       >
@@ -329,6 +353,27 @@ export function Orders() {
                 </Button>
               </Alert>
             )}
+            {["pending", "confirmed", "shipping"].includes(
+              detail.data.status,
+            ) && (
+              <Button
+                color="red"
+                variant="light"
+                disabled={busy}
+                onClick={() => {
+                  setPhysicallyReceived(false);
+                  setConfirmation(
+                    detail.data!.status === "shipping"
+                      ? "returned"
+                      : "cancelled",
+                  );
+                }}
+              >
+                {detail.data.status === "shipping"
+                  ? "Nhận hoàn hàng"
+                  : "Hủy đơn"}
+              </Button>
+            )}
             {detail.data.status in steps && (
               <Group>
                 <Button loading={busy} onClick={() => advance(detail.data!)}>
@@ -338,6 +383,71 @@ export function Orders() {
             )}
           </Stack>
         )}
+      </Modal>
+      <Modal
+        opened={!!active && !!confirmation}
+        onClose={() => {
+          if (!busy) {
+            setConfirmation(null);
+            setPhysicallyReceived(false);
+          }
+        }}
+        title={
+          confirmation === "returned"
+            ? "Xác nhận nhận hoàn hàng"
+            : "Xác nhận hủy đơn"
+        }
+        closeButtonProps={{ "aria-label": "Đóng xác nhận", disabled: busy }}
+        closeOnEscape={!busy}
+        closeOnClickOutside={!busy}
+      >
+        <Stack>
+          <Text>
+            {confirmation === "returned"
+              ? "Chỉ ghi nhận khi shop đã thực nhận lại hàng sau giao thất bại. Đơn hoàn tất không hỗ trợ đổi trả trong quy trình này."
+              : "Hủy đơn trước khi giao. Đơn đã hủy sẽ không tiếp tục xử lý."}
+          </Text>
+          <Text>
+            Hàng có sẵn theo đơn ban đầu được cộng trả tồn đúng một lần, kể cả
+            khi sản phẩm đã ẩn hoặc đổi chế độ. Hàng đặt trước không thay đổi
+            tồn kho.
+          </Text>
+          {confirmation === "returned" && (
+            <Checkbox
+              label="Shop đã thực nhận lại hàng"
+              checked={physicallyReceived}
+              disabled={busy}
+              onChange={(event) =>
+                setPhysicallyReceived(event.currentTarget.checked)
+              }
+            />
+          )}
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              disabled={busy}
+              onClick={() => {
+                setConfirmation(null);
+                setPhysicallyReceived(false);
+              }}
+            >
+              Quay lại
+            </Button>
+            <Button
+              color="red"
+              loading={busy}
+              disabled={confirmation === "returned" && !physicallyReceived}
+              onClick={() => {
+                if (detail.data && confirmation)
+                  void advance(detail.data, confirmation);
+              }}
+            >
+              {confirmation === "returned"
+                ? "Xác nhận nhận hoàn hàng"
+                : "Xác nhận hủy đơn"}
+            </Button>
+          </Group>
+        </Stack>
       </Modal>
     </Stack>
   );

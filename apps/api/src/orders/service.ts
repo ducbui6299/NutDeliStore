@@ -1,6 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { MongoServerError, ObjectId } from "mongodb";
-import type { CartQuote, OrderReceipt, OrderRequest } from "@nutdeli/contracts";
+import {
+  CART_LIMITS,
+  type CartQuote,
+  type OrderReceipt,
+  type OrderRequest,
+} from "@nutdeli/contracts";
 import { parseCart, QuoteError, type quoteService } from "../cart/service.js";
 import type { orderRepository, OrderDocument } from "./repository.js";
 export class OrderError extends Error {
@@ -120,7 +125,68 @@ export function orderService(
         );
       return { ...receipt(order), id: order._id.toHexString() };
     },
-    async advance(id: string, expectedStatus: string, status: string) {
+    async advance(
+      id: string,
+      expectedStatus: string,
+      status: string,
+      physicallyReceived?: boolean,
+    ) {
+      if (status === "cancelled" || status === "returned") {
+        if (
+          (status === "cancelled" &&
+            !["pending", "confirmed"].includes(expectedStatus)) ||
+          (status === "returned" &&
+            (expectedStatus !== "shipping" || physicallyReceived !== true))
+        )
+          throw new OrderError(
+            409,
+            "ORDER_STATE_CONFLICT",
+            "Chỉ được hủy trước khi giao hoặc ghi nhận hoàn hàng từ Đang giao khi đã thực nhận lại hàng. Vui lòng tải lại đơn hàng.",
+          );
+        const order = await repository.transaction(async (session) => {
+          const updated = await repository.advance(
+            id,
+            expectedStatus as OrderDocument["status"],
+            status,
+            session,
+          );
+          if (!updated)
+            throw new OrderError(
+              409,
+              "ORDER_STATE_CONFLICT",
+              "Trạng thái đã thay đổi. Vui lòng tải lại đơn hàng.",
+            );
+          for (const line of [...updated.lines].sort((a, b) =>
+            (a.productId + a.variantId).localeCompare(
+              b.productId + b.variantId,
+            ),
+          )) {
+            const quantity = line.stockTrackedQuantity;
+            if (
+              !Number.isSafeInteger(quantity) ||
+              quantity < 0 ||
+              quantity > CART_LIMITS.quantity ||
+              !Number.isSafeInteger(line.quantity) ||
+              (quantity > 0 && quantity !== line.quantity) ||
+              !/^[a-f0-9]{24}$/.test(line.productId) ||
+              !/^(?:[a-f0-9]{24}|[a-f0-9]{32})$/.test(line.variantId)
+            )
+              throw new OrderError(
+                409,
+                "ORDER_STOCK_CONFLICT",
+                "Không thể hoàn tồn cho đơn hàng này. Vui lòng kiểm tra quy cách và tồn kho trước khi thử lại.",
+              );
+            if (quantity > 0 && !(await repository.restore(line, session)))
+              throw new OrderError(
+                409,
+                "ORDER_STOCK_CONFLICT",
+                "Chưa thể hoàn tồn: quy cách không còn hoặc tồn kho vượt giới hạn. Hãy kiểm tra và điều chỉnh tồn kho rồi thử lại; đơn hàng chưa thay đổi.",
+              );
+          }
+          return updated;
+        });
+        return { ...receipt(order), id: order._id.toHexString() };
+      }
       const next: Record<string, string> = {
         pending: "confirmed",
         confirmed: "shipping",

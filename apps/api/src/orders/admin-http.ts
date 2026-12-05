@@ -41,18 +41,37 @@ export function adminOrderRouter(service: ReturnType<typeof orderService>) {
     if (!body || typeof body !== "object" || Array.isArray(body)) invalid();
     const command = body as Record<string, unknown>;
     if (
-      Object.keys(command).length !== 2 ||
+      (Object.keys(command).length !== 2 &&
+        Object.keys(command).length !== 3) ||
       Object.keys(command).some(
-        (key) => !["expectedStatus", "status"].includes(key),
+        (key) =>
+          !["expectedStatus", "status", "physicallyReceived"].includes(key),
       ) ||
       typeof command.expectedStatus !== "string" ||
       typeof command.status !== "string" ||
-      !["pending", "confirmed", "shipping"].includes(command.expectedStatus) ||
-      !["confirmed", "shipping", "completed"].includes(command.status)
+      ![
+        "pending",
+        "confirmed",
+        "shipping",
+        "completed",
+        "cancelled",
+        "returned",
+      ].includes(command.expectedStatus) ||
+      !["confirmed", "shipping", "completed", "cancelled", "returned"].includes(
+        command.status,
+      ) ||
+      (command.status === "returned"
+        ? command.physicallyReceived !== true
+        : "physicallyReceived" in command)
     )
       invalid();
     response.json(
-      await service.advance(id, command.expectedStatus, command.status),
+      await service.advance(
+        id,
+        command.expectedStatus,
+        command.status,
+        command.physicallyReceived as boolean | undefined,
+      ),
     );
     console.info(
       JSON.stringify({
