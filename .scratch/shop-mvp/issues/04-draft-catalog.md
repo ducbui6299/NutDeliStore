@@ -4,7 +4,7 @@
 
 **Blocked by:** [02: Đăng nhập, đăng xuất và bảo vệ khu vực admin](02-admin-login.md)
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 **Spec:** [NutDeli MVP](../spec.md)
 

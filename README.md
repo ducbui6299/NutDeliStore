@@ -152,3 +152,21 @@ HTTP failures use {error:{code,message}}. Business routes validate allowed keys 
 ## Versions and sources
 
 Dependencies are pinned exactly in workspace manifests and package-lock.json. Node24 is compatible with [Next's installation requirements](https://nextjs.org/docs/app/getting-started/installation), [Express5](https://expressjs.com/en/starter/installing/) and the [official MongoDB7 driver requirements](https://www.mongodb.com/docs/drivers/node/current/reference/release-notes/). Selected releases: Next16.5.0, React19.3.1, Mantine9.9.0, Express5.3.0 and MongoDB driver7.10.0. Mantine's React peer range accepts this React version; its [App Router guide](https://mantine.dev/guides/next/) informed provider/styles/ColorSchemeScript setup. The [MongoDB keyfile guide](https://www.mongodb.com/docs/manual/tutorial/enforce-keyfile-access-control-in-existing-replica-set/) informed isolated replica-set authentication. ESLint10 uses compatible TypeScript and React Hooks checks directly; Node types are pinned to24.x to match runtime.
+
+## Admin draft catalog
+
+Open `/admin/categories` to create/edit Categories and `/admin/products` to create/edit/hide draft Products. The navigation is available after admin sign-in. Names and the single multiline description are plain text. Saving does not publish a Product. Hiding preserves its identity/content; “Chuyển sang nháp” keeps it private. Public catalog/publication arrives in ticket 07.
+
+Protected routes: `GET/POST /api/admin/categories`, `GET/PATCH /api/admin/categories/:id`, and equivalent `products` routes. Product creation accepts `name,description,categoryId`; patch also accepts draft/hidden `status`. IDs, references, types, lengths and writable keys are checked at runtime. List parameters are `page,limit,q`; Products additionally accept `categoryId,status,sort` (newest/name-asc/name-desc). Both return `items,page,limit,total,totalPages`, default50/cap100, and reject malformed/ambiguous values. Maximum offset is 1,000,000. A limit is a ceiling, including short, empty and beyond-end success pages.
+
+A Product save travels from the Mantine editor through the same-origin API proxy to `catalog/http.ts`, after shared Admin authorization/CSRF checks. The HTTP adapter validates inputs, `catalog/service.ts` verifies the Category reference and selects DTOs, and `catalog/repository.ts` writes MongoDB. Reload retrieves the same persisted ID/content. Larger bounded pages use react-virtuoso; Category form options also use bounded server pages. See [draft catalog decision and extension points](docs/adr/0004-draft-catalog.md) before implementing variants, gallery or public catalog.
+
+Catalog checks use their own provisioned suite (API4004/web3004 in this worktree):
+
+```powershell
+npm.cmd run db:test-env -- catalog 4004 3004
+node --import tsx --env-file=.env.test --test tests/api/catalog.test.ts
+npm.cmd run test:browser -- tests/browser/catalog.test.ts
+```
+
+Run API and browser checks sequentially when they share a suite database. These tests never use the development catalog as a disposable fixture.

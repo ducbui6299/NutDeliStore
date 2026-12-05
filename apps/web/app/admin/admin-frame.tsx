@@ -12,6 +12,7 @@ import {
   Text,
 } from "@mantine/core";
 import Link from "next/link";
+import styles from "./admin-frame.module.css";
 const AdminContext = createContext<AdminSession | null>(null);
 export function useAdminSession() {
   const session = useContext(AdminContext);
@@ -72,7 +73,28 @@ export function AdminFrame({
               {message}
             </Alert>
           )}
-          {children}
+          <div className={styles.layout}>
+            <Paper
+              component="nav"
+              aria-label="Quản trị"
+              withBorder
+              p="md"
+              radius="md"
+            >
+              <Stack gap="sm">
+                <Anchor component={Link} href="/admin">
+                  Tổng quan
+                </Anchor>
+                <Anchor component={Link} href="/admin/categories">
+                  Danh mục
+                </Anchor>
+                <Anchor component={Link} href="/admin/products">
+                  Sản phẩm
+                </Anchor>
+              </Stack>
+            </Paper>
+            <div className={styles.content}>{children}</div>
+          </div>
         </Stack>
       </Container>
     </AdminContext.Provider>

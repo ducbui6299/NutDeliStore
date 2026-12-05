@@ -1,3 +1,6 @@
+import { catalogRepository } from "./catalog/repository.js";
+import { catalogService } from "./catalog/service.js";
+import { catalogRouter } from "./catalog/http.js";
 import { createAdminAuth, type AuthOptions } from "./auth/http.js";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
@@ -55,6 +58,10 @@ export function createApp(
   app.use("/api/admin", auth.requireAdmin);
   app.get("/api/admin/session", auth.session);
   app.post("/api/admin/logout", auth.logout);
+  app.use(
+    "/api/admin",
+    catalogRouter(catalogService(catalogRepository(database))),
+  );
   app.use((_request, response) => {
     response.status(404).json({
       error: { code: "NOT_FOUND", message: "Không tìm thấy nội dung." },

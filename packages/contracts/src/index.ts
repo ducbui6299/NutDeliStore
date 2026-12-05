@@ -19,3 +19,23 @@ export interface AdminSession {
   admin: { username: string };
   csrfToken: string;
 }
+
+export interface Category {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ProductStatus = "draft" | "hidden";
+export interface AdminProductSummary {
+  id: string;
+  name: string;
+  categoryId: string;
+  status: ProductStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface AdminProduct extends AdminProductSummary {
+  description: string;
+}
