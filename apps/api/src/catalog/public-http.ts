@@ -3,6 +3,45 @@ import type { catalogService } from "./service.js";
 import type { galleryService } from "./gallery-service.js";
 import { CatalogError } from "./service.js";
 import { listQuery } from "./http.js";
+import type { PublicProductListQuery } from "./repository.js";
+function invalid(): never {
+  throw new CatalogError(
+    400,
+    "INVALID_CATALOG_INPUT",
+    "Dữ liệu tìm kiếm không hợp lệ.",
+  );
+}
+function publicQuery(value: Record<string, unknown>): PublicProductListQuery {
+  const base = listQuery(
+    value,
+    ["categoryId", "minPrice", "maxPrice", "sort"],
+    24,
+  );
+  const sort = value.sort ?? "newest";
+  if (sort !== "newest" && sort !== "price-asc" && sort !== "price-desc")
+    invalid();
+  const price = (key: string) => {
+    const raw = value[key];
+    if (raw === undefined) return undefined;
+    if (typeof raw !== "string" || !/^[0-9]+$/.test(raw)) invalid();
+    const number = Number(raw);
+    if (!Number.isSafeInteger(number) || number > 1_000_000_000) invalid();
+    return number;
+  };
+  const minPrice = price("minPrice"),
+    maxPrice = price("maxPrice");
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice)
+    invalid();
+  return {
+    ...base,
+    sort,
+    minPrice,
+    maxPrice,
+    ...(value.categoryId === undefined
+      ? {}
+      : { categoryId: identifier(value.categoryId) }),
+  };
+}
 function identifier(value: unknown, length = 24) {
   if (
     typeof value !== "string" ||
@@ -24,16 +63,25 @@ export function publicCatalogRouter(
     res.set("Cache-Control", "no-store");
     next();
   });
+  router.get("/categories", async (req, res, next) => {
+    try {
+      res.json(
+        await service.listPublicCategories(listQuery(req.query, [], 24)),
+      );
+    } catch (error) {
+      next(error);
+    }
+  });
+  router.get("/categories/:id", async (req, res, next) => {
+    try {
+      res.json(await service.getPublicCategory(identifier(req.params.id)));
+    } catch (error) {
+      next(error);
+    }
+  });
   router.get("/products", async (req, res, next) => {
     try {
-      const query = listQuery(req.query, [], 24);
-      if (query.q)
-        throw new CatalogError(
-          400,
-          "INVALID_CATALOG_INPUT",
-          "Dữ liệu sản phẩm không hợp lệ.",
-        );
-      res.json(await service.listPublicProducts(query));
+      res.json(await service.listPublicProducts(publicQuery(req.query)));
     } catch (error) {
       next(error);
     }
@@ -71,14 +119,12 @@ export function publicCatalogRouter(
         .status(error.status)
         .json({ error: { code: error.code, message: error.message } });
     else if (error instanceof URIError)
-      res
-        .status(400)
-        .json({
-          error: {
-            code: "INVALID_CATALOG_INPUT",
-            message: "Dữ liệu sản phẩm không hợp lệ.",
-          },
-        });
+      res.status(400).json({
+        error: {
+          code: "INVALID_CATALOG_INPUT",
+          message: "Dữ liệu sản phẩm không hợp lệ.",
+        },
+      });
     else next(error);
   };
   router.use(errors);

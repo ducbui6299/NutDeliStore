@@ -20,6 +20,11 @@ export interface AdminSession {
   csrfToken: string;
 }
 
+export interface PublicCategory {
+  id: string;
+  name: string;
+}
+
 export interface Category {
   id: string;
   name: string;
