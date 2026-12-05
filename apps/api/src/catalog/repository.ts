@@ -12,6 +12,12 @@ export interface ListQuery {
   skip: number;
   q: string;
 }
+export interface PublicProductListQuery extends ListQuery {
+  categoryId?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort: "newest" | "price-asc" | "price-desc";
+}
 export interface VariantDocument {
   id: string;
   label: string;
@@ -60,6 +66,8 @@ export function catalogRepository(database: Db) {
       products.createIndex({ createdAt: -1, _id: -1 }),
       products.createIndex({ status: 1, createdAt: -1, _id: -1 }),
       products.createIndex({ name: 1, _id: 1 }),
+      products.createIndex({ status: 1, priceFrom: 1, _id: 1 }),
+      products.createIndex({ status: 1, categoryId: 1, priceFrom: 1, _id: 1 }),
       products.createIndex({
         status: 1,
         categoryId: 1,
@@ -74,9 +82,31 @@ export function catalogRepository(database: Db) {
   }
 
   return {
-    async listPublicProducts(query: ListQuery) {
+    async listPublicProducts(query: PublicProductListQuery) {
       await ensureIndexes();
-      const filter = { status: "published" as const };
+      const filter = {
+        status: "published" as const,
+        ...(query.q
+          ? { name: { $regex: escapeLiteral(query.q), $options: "i" } }
+          : {}),
+        ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+        ...(query.minPrice !== undefined || query.maxPrice !== undefined
+          ? {
+              priceFrom: {
+                $gte: query.minPrice ?? 0,
+                ...(query.maxPrice !== undefined
+                  ? { $lte: query.maxPrice }
+                  : {}),
+              },
+            }
+          : {}),
+      };
+      const sort: Sort =
+        query.sort === "price-asc"
+          ? { priceFrom: 1, _id: 1 }
+          : query.sort === "price-desc"
+            ? { priceFrom: -1, _id: -1 }
+            : { createdAt: -1, _id: -1 };
       const [items, total] = await Promise.all([
         products
           .find(filter, {
@@ -95,7 +125,7 @@ export function catalogRepository(database: Db) {
               thumbnailId: 1,
             },
           })
-          .sort({ createdAt: -1, _id: -1 })
+          .sort(sort)
           .skip(query.skip)
           .limit(query.limit)
           .toArray(),
@@ -213,14 +243,14 @@ export function catalogRepository(database: Db) {
         },
         { returnDocument: "after" },
       ),
-    async listCategories(query: ListQuery) {
+    async listCategories(query: ListQuery, publicOnly = false) {
       await ensureIndexes();
       const filter = query.q
         ? { name: { $regex: escapeLiteral(query.q), $options: "i" } }
         : {};
       const [items, total] = await Promise.all([
         categories
-          .find(filter)
+          .find(filter, publicOnly ? { projection: { _id: 1, name: 1 } } : {})
           .sort({ name: 1, _id: 1 })
           .skip(query.skip)
           .limit(query.limit)

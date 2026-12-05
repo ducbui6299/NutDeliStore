@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import type {
   Category,
+  PublicCategory,
   Page,
   AdminProduct,
   AdminProductSummary,
@@ -13,6 +14,7 @@ import type {
   ListQuery,
   ProductDocument,
   ProductListQuery,
+  PublicProductListQuery,
   ProductInput,
   ProductPatch,
   VariantDocument,
@@ -111,7 +113,7 @@ export function catalogService(
       return productDto(result);
     },
     async listPublicProducts(
-      query: ListQuery,
+      query: PublicProductListQuery,
     ): Promise<Page<PublicProductSummary>> {
       const { items, total } = await repository.listPublicProducts(query);
       return {
@@ -240,6 +242,25 @@ export function catalogService(
       );
       if (!result) conflict();
       return productDto(result);
+    },
+    async listPublicCategories(
+      query: ListQuery,
+    ): Promise<Page<PublicCategory>> {
+      const { items, total } = await repository.listCategories(query, true);
+      return {
+        items: items.map((item) => ({
+          id: item._id.toHexString(),
+          name: item.name,
+        })),
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      };
+    },
+    async getPublicCategory(id: string): Promise<PublicCategory> {
+      const item = await repository.findCategory(id);
+      return item ? { id: item._id.toHexString(), name: item.name } : missing();
     },
     async listCategories(query: ListQuery): Promise<Page<Category>> {
       const { items, total } = await repository.listCategories(query);
