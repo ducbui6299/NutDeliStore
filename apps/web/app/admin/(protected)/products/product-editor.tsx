@@ -7,6 +7,7 @@ import { useAdminSession } from "../../admin-frame";
 import { CategoryPicker } from "../../catalog/category-picker";
 import { catalogRequest, mutationHeaders } from "../../catalog/client";
 import { VariantEditor } from "./variant-editor";
+import { GalleryEditor } from "./gallery-editor";
 export function ProductEditor({
   item,
   onSaved,
@@ -104,6 +105,7 @@ export function ProductEditor({
         </Stack>
       </form>
       {product && <VariantEditor product={product} onChanged={setProduct} />}
+      {product && <GalleryEditor product={product} onChanged={setProduct} />}
     </Stack>
   );
 }

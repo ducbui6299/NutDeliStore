@@ -36,9 +36,17 @@ export interface AdminProductSummary {
   createdAt: string;
   updatedAt: string;
 }
+export interface ProductImage {
+  id: string;
+  url: string;
+  width: number;
+  height: number;
+}
 export interface AdminProduct extends AdminProductSummary {
-  description: string;
   revision: number;
+  gallery: ProductImage[];
+  thumbnailId: string | null;
+  description: string;
   variants: ProductVariant[];
   priceFrom: number | null;
 }

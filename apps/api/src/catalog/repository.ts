@@ -1,3 +1,4 @@
+import type { StoredImage } from "../media/storage.js";
 import { ObjectId, type Db, type Sort } from "mongodb";
 export interface CategoryDocument {
   _id: ObjectId;
@@ -21,6 +22,8 @@ export interface VariantDocument {
   preparationEstimate?: string;
 }
 export interface ProductDocument {
+  gallery: StoredImage[];
+  thumbnailId: string | null;
   _id: ObjectId;
   name: string;
   description: string;
@@ -112,6 +115,8 @@ export function catalogRepository(database: Db) {
         ...input,
         status: "draft",
         revision: 0,
+        gallery: [],
+        thumbnailId: null,
         variants: [],
         priceFrom: null,
         createdAt: now,
@@ -124,6 +129,25 @@ export function catalogRepository(database: Db) {
       products.findOneAndUpdate(
         { _id: new ObjectId(id) },
         { $set: { ...patch, updatedAt: new Date() }, $inc: { revision: 1 } },
+        { returnDocument: "after" },
+      ),
+    updateGallery: (
+      id: string,
+      revision: number,
+      gallery: StoredImage[],
+      thumbnailId: string | null,
+    ) =>
+      products.findOneAndUpdate(
+        {
+          _id: new ObjectId(id),
+          ...(revision === 0
+            ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] }
+            : { revision }),
+        },
+        {
+          $set: { gallery, thumbnailId, updatedAt: new Date() },
+          $inc: { revision: 1 },
+        },
         { returnDocument: "after" },
       ),
     updateVariants: (

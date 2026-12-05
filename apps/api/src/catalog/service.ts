@@ -42,11 +42,19 @@ function productSummary(item: ProductDocument): AdminProductSummary {
     updatedAt: item.updatedAt.toISOString(),
   };
 }
-function productDto(item: ProductDocument): AdminProduct {
+export function productDto(item: ProductDocument): AdminProduct {
+  const id = item._id.toHexString();
   return {
     ...productSummary(item),
     description: item.description,
     revision: item.revision ?? 0,
+    gallery: (item.gallery ?? []).map((image) => ({
+      id: image.id,
+      width: image.width,
+      height: image.height,
+      url: "/api/admin/products/" + id + "/gallery/" + image.id,
+    })),
+    thumbnailId: item.thumbnailId ?? null,
     priceFrom: item.priceFrom ?? null,
     variants: (item.variants ?? []).map((variant) => ({
       id: variant.id,

@@ -9,6 +9,7 @@ try {
   );
   const server = createApp(database, {
     webOrigin: config.webOrigin,
+    uploadDir: config.uploadDir,
     sessionSecret: config.sessionSecret,
     cookieSecure: config.cookieSecure,
   }).listen(config.port, "127.0.0.1", () =>

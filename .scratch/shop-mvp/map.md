@@ -11,7 +11,9 @@
 
 - [05: Quy cách bán](issues/05-sale-options.md) đã resolved: API và component quản lý quy cách riêng, ID bền vững, giữ tồn nội bộ khi chuyển đặt trước, DTO đặt trước không có số tồn, priceFrom nguyên tử và Product revision chống ghi đè tồn từ form cũ. API28/28, browser production24/24 desktop/mobile, typecheck/lint và cả hai build thành công; xem ADR0004 cho giao thức revision bắt buộc với checkout/hoàn kho về sau.
 
+- [06: Thư viện ảnh](issues/06-product-gallery.md) đã resolved: gallery tối đa năm ảnh với thumbnail radio, preview/reorder/remove; API kiểm tra quyền và CSRF trước multipart, decode có giới hạn và lưu WebP loại metadata tại runtime bền vững. Gallery/variant dùng chung revision CAS và chỉ cập nhật trường sở hữu. Sau merge05: API37/37, browser production28/28 desktop/mobile, typecheck/lint và hai build thành công. Xem ADR0006 cho hook công khai và tái sử dụng media cho logo.
+
 ## Fog
 
-- Ticket06/07 sẽ bổ sung quy cách, gallery và công khai sản phẩm; ticket04 không mở public catalog.
+- Ticket07 sẽ bổ sung công khai sản phẩm và chỉ phục vụ ảnh ẩn danh cho tham chiếu thuộc sản phẩm published; ticket04/05/06 vẫn giữ API admin riêng tư.
 - Ticket14 phụ trách review/regression và nghiệm thu toàn bộ sản phẩm tích hợp.
