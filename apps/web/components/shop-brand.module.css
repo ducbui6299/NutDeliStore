@@ -1,0 +1,7 @@
+.brand {
+  min-width: 0;
+  max-width: 100%;
+}
+.name {
+  overflow-wrap: anywhere;
+}

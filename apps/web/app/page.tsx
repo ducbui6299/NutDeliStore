@@ -1,3 +1,4 @@
+import { ShopBrand } from "../components/shop-brand";
 import { Suspense } from "react";
 import { Skeleton } from "@mantine/core";
 import { StorefrontGrid } from "./storefront-grid";
@@ -6,6 +7,14 @@ import Link from "next/link";
 import { getPublicSettings } from "../lib/settings";
 import classes from "./home.module.css";
 export const dynamic = "force-dynamic";
+export async function generateMetadata() {
+  try {
+    const settings = await getPublicSettings();
+    return { title: settings.shopName + " · Hạt lành mỗi ngày" };
+  } catch {
+    return { title: "Cửa hàng · Hạt lành mỗi ngày" };
+  }
+}
 export default async function Home({
   searchParams,
 }: {
@@ -36,9 +45,7 @@ export default async function Home({
   return (
     <main className={classes.shell}>
       <header className={classes.header}>
-        <Text className={classes.brand} size="xl">
-          {settings.shopName}
-        </Text>
+        <ShopBrand settings={settings} />
         <Badge color="green" variant="light" size="lg">
           Từ những điều tự nhiên
         </Badge>

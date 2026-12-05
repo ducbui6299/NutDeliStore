@@ -1,17 +1,41 @@
 import type { Db } from "mongodb";
+import type { StoredImage } from "../media/storage.js";
 export interface SettingsDocument {
   _id: string;
   shopName: string;
   logoUrl: string | null;
   shippingFee: number;
+  logo?: StoredImage | null;
 }
 export function settingsRepository(database: Db) {
   const collection = database.collection<SettingsDocument>("settings");
   return {
-    findShop: () =>
-      collection.findOne(
+    findShop: () => collection.findOne({ _id: "shop" }),
+    async ensureShop() {
+      await collection.updateOne(
         { _id: "shop" },
-        { projection: { _id: 0, shopName: 1, logoUrl: 1, shippingFee: 1 } },
+        {
+          $setOnInsert: {
+            shopName: "NutDeli",
+            logoUrl: null,
+            shippingFee: 30000,
+          },
+        },
+        { upsert: true },
+      );
+    },
+    updateFields: (fields: { shopName?: string; shippingFee?: number }) =>
+      collection.findOneAndUpdate(
+        { _id: "shop" },
+        { $set: fields },
+        { returnDocument: "after" },
+      ),
+    // Return the actual displaced reference atomically: concurrent uploads never delete a newer winner.
+    replaceLogo: (logo: StoredImage) =>
+      collection.findOneAndUpdate(
+        { _id: "shop" },
+        { $set: { logo, logoUrl: null } },
+        { returnDocument: "before" },
       ),
   };
 }

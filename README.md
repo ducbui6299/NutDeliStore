@@ -212,3 +212,11 @@ The homepage renders published Products using bounded server pages (default24, m
 Public routes are GET /api/products?page=1&limit=24, GET /api/products/:id and GET /api/products/:id/gallery/:imageId. Public DTOs include no internal inventory or management fields. Publication is protected POST /api/admin/products/:id/publish with {revision}. The UI action passes through the same-origin proxy to catalog/http.ts, catalogService validates the current Product, and catalogRepository commits the guarded status transition in MongoDB. Gallery retrieval separately checks current visibility and ownership before serving persistent media.
 
 Targeted checks use tests/api/storefront.test.ts and tests/browser/storefront.test.ts with an isolated storefront suite (API4007/web3007). Run API and browser suites sequentially.
+
+## Shop configuration
+
+Open **Cấu hình cửa hàng** at /admin/settings after signing in. Save a name (1–100 characters) and a flat integer VND shipping fee from 0 through 1,000,000,000; zero means free shipping. Upload one JPEG/PNG/WebP logo up to 5 MiB. The API applies the same full decoding, dimension limits, generated filenames and metadata stripping as Product galleries. Failed uploads show safe feedback and preserve the saved logo. Replacing a logo cleans up only the displaced settings-owned asset, preserving Product images. Reload to read the saved values.
+
+GET /api/settings remains public and returns only shopName, logoUrl and shippingFee. The storefront's shared ShopBrand component displays the configured name, with a logo when present. Public logo retrieval checks the current settings reference; replaced/unknown IDs are unavailable. Settings live in MongoDB and processed logos in persistent UPLOAD_DIR, so builds and ordinary server restarts preserve both. Keep database and media together in backups.
+
+For the later Cart/checkout slices, backend quotes read the current flat fee once per complete Order; accepted Orders must copy the name and fee into immutable snapshots. Changing shop configuration never rewrites old Orders. See docs/adr/0013-shop-settings.md for the API and concurrency contract and ticket14's remaining checkout integration checks.

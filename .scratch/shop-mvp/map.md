@@ -16,6 +16,8 @@
 
 - [07: Công khai và xem sản phẩm](issues/07-publish-and-browse.md) đã resolved: API42/42, browser storefront development6/6 và production8/8; toàn bộ28 ca liên quan đạt qua các lượt chạy cùng4/4 hồi quy đã sửa, typecheck/lint và hai production build đạt. Publish kiểm tra danh mục/ảnh/quy cách qua revision CAS; API công khai chỉ trả DTO an toàn và ảnh còn được sản phẩm published tham chiếu. Grid Mantine phân trang BE, chi tiết SSR văn bản, Carousel desktop/mobile và lựa chọn quy cách rõ ràng; xem ADR0004/0006 và bằng chứng trong ticket.
 
+- [13: Cấu hình cửa hàng](issues/13-shop-settings.md) đã resolved: tên/phí VND (kể cả 0) lưu MongoDB, logo dùng chung bộ kiểm tra Sharp an toàn và tham chiếu thuộc settings; swap nguyên tử không xóa logo thắng đồng thời hay ảnh Product. Header và tiêu đề dùng public settings, form chỉ gửi trường đã sửa để giữ thay đổi đồng thời. Sau merge07: API47/47, browser production18/18 cho home/settings/storefront (desktop/mobile), typecheck/lint và hai build thành công. Xem [ADR0013](../../docs/adr/0013-shop-settings.md) cho contract phí hiện hành và snapshot Order bất biến ở tickets09/10/14.
+
 ## Fog
 
 - Ticket08 mở rộng tìm kiếm/bộ lọc/sắp xếp trên các public query/DTO và grid của ticket07; ticket09 nối lựa chọn quy cách rõ ràng vào giỏ hàng.

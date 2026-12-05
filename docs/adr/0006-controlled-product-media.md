@@ -23,3 +23,7 @@ Implementation references: [Sharp constructor](https://sharp.pixelplumbing.com/a
 GET /api/products/:id/gallery/:imageId resolves the owning Product on every request and serves an image only when the Product is currently published and still references that immutable image ID. It returns no-store, inline WebP and nosniff headers; hidden/draft Products and removed/foreign image references return404. Anonymous requests still cannot use the admin retrieval route. Public URLs remain relative to the same-origin Next API proxy.
 
 Publication validates one to five distinct images and exactly one thumbnail member, then shares the gallery/variant revision CAS. The published final-image guard is exercised through actual HTTP publication/removal races and concurrent edits to a two-image published gallery. Reference removal commits before unlink, so a formerly public URL stops resolving immediately through the current-reference check. Persistence and abrupt-process orphan limitations above remain applicable.
+
+## Ticket13 logo reuse
+
+Shop settings now reuse this processor and storage. The settings document owns a distinct generated logo reference; replacement swaps only that reference and atomically captures the actual displaced logo for cleanup. Scalar settings writes never modify logos, and logo cleanup never accepts Product IDs or caller URLs. Public logo retrieval verifies the current settings reference. See [ADR0013](0013-shop-settings.md) and ticket13 for concurrency, security, public branding and persistence evidence.
