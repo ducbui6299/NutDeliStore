@@ -184,3 +184,11 @@ npm.cmd run test:browser -- tests/browser/catalog.test.ts
 ```
 
 Run API and browser checks sequentially when they share a suite database. These tests never use the development catalog as a disposable fixture.
+
+## Admin sale options
+
+In an existing Product editor, use **Thêm quy cách** to add the shop's label, integer VND price and sale mode. **Hàng có sẵn** has nonnegative integer stock; zero displays **Hết hàng** and remains in-stock. **Hàng đặt trước** requires a preparation estimate and exposes no stock input or numeric stock in its API DTO. **Ẩn** preserves the option identity and history. Switching back to in-stock with blank stock restores its retained inventory balance; enter a value only to deliberately replace it.
+
+Configuration routes are protected POST /api/admin/products/:id/variants and PATCH /api/admin/products/:id/variants/:variantId. Bodies require the current Product revision, label, price, active and mode, with stock for a new in-stock option or preparationEstimate for pre-order. POST returns201 and PATCH200 with the complete updated AdminProduct. A stale revision returns409; **Tải lại quy cách** refreshes before retry. The nullable priceFrom is the lowest price of all active options, including zero-stock options. See ADR0004 for bounds and the mandatory shared revision protocol for future stock/gallery/publication changes.
+
+Feature checks: npx.cmd tsx --env-file=.env.test --test tests/api/variants.test.ts, followed by npm.cmd run test:browser -- tests/browser/variants.test.ts against the isolated suite. Run API and browser sequentially.

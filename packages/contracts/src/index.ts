@@ -38,4 +38,25 @@ export interface AdminProductSummary {
 }
 export interface AdminProduct extends AdminProductSummary {
   description: string;
+  revision: number;
+  variants: ProductVariant[];
+  priceFrom: number | null;
 }
+
+export const VARIANT_LIMITS = {
+  price: 1_000_000_000,
+  stock: 1_000_000,
+  count: 100,
+} as const;
+interface VariantBase {
+  id: string;
+  label: string;
+  price: number;
+  active: boolean;
+  available: boolean;
+}
+export type ProductVariant = VariantBase &
+  (
+    | { mode: "in-stock"; stock: number }
+    | { mode: "pre-order"; preparationEstimate: string }
+  );

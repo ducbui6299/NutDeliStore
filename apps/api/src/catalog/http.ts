@@ -1,5 +1,6 @@
+import { VARIANT_LIMITS } from "@nutdeli/contracts";
 import { Router, type RequestHandler, type ErrorRequestHandler } from "express";
-import type { catalogService } from "./service.js";
+import type { VariantInput, catalogService } from "./service.js";
 import { CatalogError } from "./service.js";
 import type {
   ListQuery,
@@ -97,6 +98,65 @@ function productPatch(value: unknown): ProductPatch {
   }
   return patch;
 }
+function boundedNumber(value: unknown, max: number): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < 0 ||
+    value > max
+  )
+    invalid();
+  return value;
+}
+function variantInput(
+  value: unknown,
+  creating: boolean,
+): { revision: number; input: VariantInput } {
+  const body = keys(value, [
+    "revision",
+    "label",
+    "price",
+    "active",
+    "mode",
+    "stock",
+    "preparationEstimate",
+  ]);
+  const revision = boundedNumber(body.revision, Number.MAX_SAFE_INTEGER - 1);
+  const base = {
+    label: text(body.label, 160),
+    price: boundedNumber(body.price, VARIANT_LIMITS.price),
+    active: body.active,
+  };
+  if (typeof base.active !== "boolean") invalid();
+  if (body.mode === "in-stock") {
+    if ("preparationEstimate" in body || (creating && !("stock" in body)))
+      invalid();
+    return {
+      revision,
+      input: {
+        ...base,
+        active: base.active,
+        mode: "in-stock",
+        ...("stock" in body
+          ? { stock: boundedNumber(body.stock, VARIANT_LIMITS.stock) }
+          : {}),
+      },
+    };
+  }
+  if (body.mode === "pre-order") {
+    if ("stock" in body) invalid();
+    return {
+      revision,
+      input: {
+        ...base,
+        active: base.active,
+        mode: "pre-order",
+        preparationEstimate: text(body.preparationEstimate, 240),
+      },
+    };
+  }
+  return invalid();
+}
 const handle =
   (action: RequestHandler): RequestHandler =>
   async (request, response, next) => {
@@ -112,6 +172,35 @@ const handle =
   };
 export function catalogRouter(service: ReturnType<typeof catalogService>) {
   const router = Router();
+  router.post(
+    "/products/:id/variants",
+    handle(async (request, response) => {
+      const { revision, input } = variantInput(request.body, true);
+      response
+        .status(201)
+        .json(
+          await service.saveVariant(
+            identifier(request.params.id),
+            revision,
+            input,
+          ),
+        );
+    }),
+  );
+  router.patch(
+    "/products/:id/variants/:variantId",
+    handle(async (request, response) => {
+      const { revision, input } = variantInput(request.body, false);
+      response.json(
+        await service.saveVariant(
+          identifier(request.params.id),
+          revision,
+          input,
+          identifier(request.params.variantId),
+        ),
+      );
+    }),
+  );
   router.get(
     "/products",
     handle(async (request, response) => {
@@ -192,14 +281,12 @@ export function catalogRouter(service: ReturnType<typeof catalogService>) {
     next,
   ) => {
     if (error instanceof URIError) {
-      response
-        .status(400)
-        .json({
-          error: {
-            code: "INVALID_CATALOG_INPUT",
-            message: "Dữ liệu danh mục hoặc sản phẩm không hợp lệ.",
-          },
-        });
+      response.status(400).json({
+        error: {
+          code: "INVALID_CATALOG_INPUT",
+          message: "Dữ liệu danh mục hoặc sản phẩm không hợp lệ.",
+        },
+      });
     } else next(error);
   };
   router.use(malformedId);
