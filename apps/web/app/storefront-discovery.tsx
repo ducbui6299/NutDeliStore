@@ -94,7 +94,6 @@ export function StorefrontDiscovery({
                 onChange={(event) => change("limit", event.currentTarget.value)}
                 data={[
                   ...new Set([
-                    "3",
                     "20",
                     "24",
                     "48",

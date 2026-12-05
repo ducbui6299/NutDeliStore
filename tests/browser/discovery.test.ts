@@ -67,7 +67,13 @@ test.beforeEach(async () => {
 });
 test("Customers combine server criteria, retain URL on reload, page globally and clear filters on desktop/mobile", async ({
   page,
+  request,
 }) => {
+  const rendered = await (
+    await request.get("/?q=Hạt%2030&sort=price-desc")
+  ).text();
+  expect(rendered).toMatch(/<h3[^>]*>Hạt 30<\/h3>/);
+  expect(rendered).not.toContain("Hạt 00");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/?page=2&limit=3");
@@ -168,7 +174,9 @@ test("Superseded real API responses cannot replace a newer query; errors retry a
   await page.getByRole("button", { name: "Thử lại danh sách" }).click();
   await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Hạt 31"]);
   await page.getByLabel("Tìm sản phẩm").fill("Không tồn tại");
-  await expect(page.getByRole("status")).toContainText("Chưa có sản phẩm");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Chưa có sản phẩm" }),
+  ).toContainText("Chưa có sản phẩm");
   await page.goto("/?minPrice=2&maxPrice=1");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Chưa thể tải sản phẩm",

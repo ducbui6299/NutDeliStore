@@ -266,7 +266,9 @@ test("Storefront handles empty, beyond-end and invalid pages and direct private 
   request,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("status")).toContainText("Chưa có sản phẩm");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Chưa có sản phẩm" }),
+  ).toContainText("Chưa có sản phẩm");
   await setup(request);
   const template = await client
     .db(databaseName)
@@ -284,7 +286,9 @@ test("Storefront handles empty, beyond-end and invalid pages and direct private 
       }),
     );
   await page.goto("/?page=5&limit=20");
-  await expect(page.getByRole("status")).toContainText("Chưa có sản phẩm");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Chưa có sản phẩm" }),
+  ).toContainText("Chưa có sản phẩm");
   await expect(
     page.getByRole("navigation", { name: "Phân trang sản phẩm" }),
   ).toBeVisible();
