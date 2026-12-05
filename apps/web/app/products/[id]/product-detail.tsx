@@ -1,4 +1,5 @@
 "use client";
+import { useCart } from "../../cart/cart-provider";
 import { useState } from "react";
 import { Carousel } from "@mantine/carousel";
 import type { EmblaCarouselType } from "embla-carousel";
@@ -7,6 +8,7 @@ import {
   Button,
   Group,
   Image,
+  NumberInput,
   Radio,
   SimpleGrid,
   Stack,
@@ -16,6 +18,8 @@ import {
 import type { PublicProduct } from "@nutdeli/contracts";
 import classes from "./product-detail.module.css";
 export function ProductDetail({ initial }: { initial: PublicProduct }) {
+  const cart = useCart();
+  const [quantity, setQuantity] = useState<number | string>(1);
   const [product, setProduct] = useState(initial);
   const [selected, setSelected] = useState("");
   const [imageIndex, setImageIndex] = useState(0);
@@ -160,6 +164,43 @@ export function ProductDetail({ initial }: { initial: PublicProduct }) {
           {error && (
             <Alert role="alert" color="red">
               {error}
+            </Alert>
+          )}
+          <NumberInput
+            label="Số lượng"
+            min={1}
+            max={1000}
+            allowDecimal={false}
+            allowNegative={false}
+            value={quantity}
+            onChange={setQuantity}
+            clampBehavior="strict"
+          />
+          <Button
+            disabled={
+              !cart.ready ||
+              !variant ||
+              !!error ||
+              pending ||
+              typeof quantity !== "number" ||
+              !Number.isSafeInteger(quantity) ||
+              quantity < 1 ||
+              quantity > 1000
+            }
+            onClick={() => {
+              if (
+                variant &&
+                typeof quantity === "number" &&
+                cart.add(product, variant, quantity)
+              )
+                setNotice("Đã thêm vào giỏ hàng.");
+            }}
+          >
+            Thêm vào giỏ
+          </Button>
+          {cart.notice && (
+            <Alert color="yellow" role="status">
+              {cart.notice}
             </Alert>
           )}
           <Button variant="light" loading={pending} onClick={refresh}>

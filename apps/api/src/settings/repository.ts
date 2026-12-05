@@ -1,4 +1,4 @@
-import type { Db } from "mongodb";
+import type { Db, ClientSession } from "mongodb";
 import type { StoredImage } from "../media/storage.js";
 export interface SettingsDocument {
   _id: string;
@@ -10,7 +10,8 @@ export interface SettingsDocument {
 export function settingsRepository(database: Db) {
   const collection = database.collection<SettingsDocument>("settings");
   return {
-    findShop: () => collection.findOne({ _id: "shop" }),
+    findShop: (session?: ClientSession) =>
+      collection.findOne({ _id: "shop" }, session ? { session } : {}),
     async ensureShop() {
       await collection.updateOne(
         { _id: "shop" },

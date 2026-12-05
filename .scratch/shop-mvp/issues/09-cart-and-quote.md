@@ -4,7 +4,7 @@
 
 **Blocked by:** [07: Công khai sản phẩm và xem chi tiết trên storefront](07-publish-and-browse.md)
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 **Spec:** [NutDeli MVP](../spec.md)
 

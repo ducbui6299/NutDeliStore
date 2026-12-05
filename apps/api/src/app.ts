@@ -1,3 +1,6 @@
+import { quoteRouter } from "./cart/http.js";
+import { quoteRepository } from "./cart/repository.js";
+import { quoteService } from "./cart/service.js";
 import { publicCatalogRouter } from "./catalog/public-http.js";
 
 import { settingsRouter, publicSettingsMediaRouter } from "./settings/http.js";
@@ -69,6 +72,10 @@ export function createApp(
         mediaStorage(options.uploadDir ?? process.env.UPLOAD_DIR ?? ""),
       ),
     ),
+  );
+  app.use(
+    "/api",
+    quoteRouter(quoteService(quoteRepository(database), settings)),
   );
   const auth = createAdminAuth(database, {
     webOrigin: options.webOrigin,

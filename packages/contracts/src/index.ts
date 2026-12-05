@@ -87,3 +87,35 @@ export interface PublicProduct extends PublicProductSummary {
   gallery: ProductImage[];
   variants: PublicVariant[];
 }
+
+export const CART_LIMITS = {
+  lines: 50,
+  quantity: 1000,
+  money: Number.MAX_SAFE_INTEGER,
+} as const;
+export interface CartSelection {
+  productId: string;
+  variantId: string;
+  quantity: number;
+}
+export type QuoteLine = CartSelection & {
+  productName: string;
+  variantLabel: string;
+  unitPrice: number;
+  lineTotal: number;
+} & ({ mode: "in-stock" } | { mode: "pre-order"; preparationEstimate: string });
+export interface CartQuote {
+  lines: QuoteLine[];
+  shopName: string;
+  subtotal: number;
+  shippingFee: number;
+  grandTotal: number;
+  deliveryTogether: boolean;
+  fingerprint: string;
+}
+export interface CartLineIssue {
+  productId: string;
+  variantId: string;
+  code: "UNAVAILABLE" | "INSUFFICIENT_STOCK";
+  message: string;
+}
