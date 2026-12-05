@@ -149,7 +149,7 @@ test("Admin publishes from the Product editor and customers browse a safe SSR ga
     )
       errors.push(m.text());
   });
-  await setup(request, false);
+  const headers = await setup(request, false);
   await page.goto("/admin/login");
   await page.getByLabel("Tên đăng nhập").fill("store-browser");
   await page.getByLabel(/^Mật khẩu/).fill("store-browser-password");
@@ -167,7 +167,40 @@ test("Admin publishes from the Product editor and customers browse a safe SSR ga
   ).toBeVisible();
   const initial = await request.get("/products/" + id);
   expect(await initial.text()).toContain("Bảo quản nơi khô ráo");
+  const configuredName = "Hạt lành đã cấu hình";
+  expect(
+    (
+      await request.patch("/api/admin/settings", {
+        headers,
+        data: { shopName: configuredName, shippingFee: 15000 },
+      })
+    ).status(),
+  ).toBe(200);
+  expect(
+    (
+      await request.post("/api/admin/settings/logo", {
+        headers,
+        multipart: {
+          logo: { name: "logo.png", mimeType: "image/png", buffer: png },
+        },
+      })
+    ).status(),
+  ).toBe(200);
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    configuredName,
+  );
+  await expect(page).toHaveTitle(configuredName + " · Hạt lành mỗi ngày");
+  const logo = page.getByRole("img", {
+    name: "Logo " + configuredName,
+    exact: true,
+  });
+  await expect(logo).toBeVisible();
+  expect(
+    await logo.evaluate(
+      (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+    ),
+  ).toBe(true);
   await page.getByRole("link", { name: /Hạnh nhân rang/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Hạnh nhân rang",

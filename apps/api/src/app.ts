@@ -1,4 +1,6 @@
 import { publicCatalogRouter } from "./catalog/public-http.js";
+
+import { settingsRouter, publicSettingsMediaRouter } from "./settings/http.js";
 import { mediaStorage } from "./media/storage.js";
 import { galleryService } from "./catalog/gallery-service.js";
 import { galleryRouter } from "./catalog/gallery-http.js";
@@ -35,7 +37,11 @@ export function createApp(
     next();
   });
   app.use(express.json({ limit: "64kb" }));
-  const settings = settingsService(settingsRepository(database));
+  const settings = settingsService(
+    settingsRepository(database),
+    mediaStorage(options.uploadDir ?? process.env.UPLOAD_DIR ?? ""),
+  );
+  app.use("/api", publicSettingsMediaRouter(settings));
   app.get("/api/health", async (_request, response) => {
     await database.command({ ping: 1 });
     response.json({ status: "ok" });
@@ -87,6 +93,7 @@ export function createApp(
       ),
     ),
   );
+  app.use("/api/admin", settingsRouter(settings));
   app.post("/api/admin/password", auth.changePassword);
   app.use((_request, response) => {
     response.status(404).json({
