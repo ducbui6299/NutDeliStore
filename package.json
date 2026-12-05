@@ -24,6 +24,7 @@
     "db:start": "node scripts/local-mongo.mjs start",
     "db:stop": "node scripts/local-mongo.mjs stop",
     "db:verify": "tsx --env-file=.env scripts/verify-database.ts",
+    "admin:provision": "tsx --env-file=.env scripts/provision-admin.ts",
     "seed:settings": "tsx --env-file=.env scripts/seed-settings.ts",
     "db:test-env": "node scripts/local-mongo.mjs test-env",
     "test:production": "node scripts/smoke-production.mjs"

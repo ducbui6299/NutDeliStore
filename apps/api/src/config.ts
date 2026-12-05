@@ -31,7 +31,8 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env) {
   const origin = new URL(value.WEB_ORIGIN);
   if (
     value.COOKIE_SECURE === "false" &&
-    !["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname)
+    (origin.protocol !== "http:" ||
+      !["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname))
   )
     throw new Error("Insecure cookies require a loopback frontend origin");
   return {

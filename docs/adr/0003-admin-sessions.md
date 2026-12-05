@@ -1,0 +1,11 @@
+﻿# Opaque MongoDB sessions for the single privately provisioned Admin
+
+Admin authentication belongs to the separate Express API. A private-file CLI creates the owner once using Argon2id (64 MiB, three iterations, one lane); public registration and reusable passwords are excluded. The frontend receives only username and a session-bound CSRF token.
+
+Use a small explicit MongoDB session collection with keyed hashes of random opaque cookie values. Every protected API request checks Admin authVersion, 30-minute idle expiry and eight-hour absolute expiry. Mongo TTL indexes provide cleanup rather than authorization. Touch operations never upsert, and logout increments the sole owner's authVersion before deleting sessions. This prevents stale requests from recreating authenticated state and causes a login racing logout/reset to retain its previously verified, now-invalid version. Logging out signs out all owner sessions; this simpler policy fits the one-Admin scope.
+
+A maintained express-session Mongo store was considered. Explicit rows keep the expiry/version rules and update-existing-only race behavior visible for fullstack learning, with less hidden save/touch lifecycle. The tradeoff is maintaining this small session protocol and its HTTP behavior tests.
+
+Require exact trusted Origin (or verified Referer fallback) for all mutations. Login uses JSON and a fixed custom header, while authenticated mutations use an unpredictable session-bound CSRF header. Shared prefix middleware runs before feature handlers and future multipart parsing. Cookies are host-only, HttpOnly, SameSite=Lax and Secure with HTTPS; insecure HTTP is limited to loopback. Sensitive responses are no-store. Persistent account/IP failure limits and aggregate IP attempt limits run before Argon2 verification.
+
+Evidence: ticket02 real HTTP tests against isolated authenticated MongoDB cover rotation, replay, idle/absolute expiry, version revocation, concurrent logout/touches, hostile/missing origins, missing/wrong/non-ASCII CSRF, parser400/413, both rate limits and secure cookie attributes. Browser tests exercise real login/logout and expiration on desktop/mobile. Implementation details and provisioning are documented in README.

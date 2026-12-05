@@ -7,10 +7,12 @@ try {
     config.mongoUri,
     config.databaseName,
   );
-  const server = createApp(database, { webOrigin: config.webOrigin }).listen(
-    config.port,
-    "127.0.0.1",
-    () => console.log("NutDeli API listening on loopback port " + config.port),
+  const server = createApp(database, {
+    webOrigin: config.webOrigin,
+    sessionSecret: config.sessionSecret,
+    cookieSecure: config.cookieSecure,
+  }).listen(config.port, "127.0.0.1", () =>
+    console.log("NutDeli API listening on loopback port " + config.port),
   );
   server.on("error", () => {
     console.error("API could not listen on the configured port");
