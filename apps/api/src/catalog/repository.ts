@@ -1,3 +1,4 @@
+import type { StoredImage } from "../media/storage.js";
 import { ObjectId, type Db, type Sort } from "mongodb";
 export interface CategoryDocument {
   _id: ObjectId;
@@ -11,14 +12,24 @@ export interface ListQuery {
   skip: number;
   q: string;
 }
-import type { StoredImage } from "../media/storage.js";
+export interface VariantDocument {
+  id: string;
+  label: string;
+  price: number;
+  active: boolean;
+  mode: "in-stock" | "pre-order";
+  inventoryBalance: number;
+  preparationEstimate?: string;
+}
 export interface ProductDocument {
-  revision: number;
   gallery: StoredImage[];
   thumbnailId: string | null;
   _id: ObjectId;
   name: string;
   description: string;
+  revision: number;
+  variants: VariantDocument[];
+  priceFrom: number | null;
   categoryId: string;
   status: "draft" | "hidden";
   createdAt: Date;
@@ -106,6 +117,8 @@ export function catalogRepository(database: Db) {
         revision: 0,
         gallery: [],
         thumbnailId: null,
+        variants: [],
+        priceFrom: null,
         createdAt: now,
         updatedAt: now,
       };
@@ -133,6 +146,25 @@ export function catalogRepository(database: Db) {
         },
         {
           $set: { gallery, thumbnailId, updatedAt: new Date() },
+          $inc: { revision: 1 },
+        },
+        { returnDocument: "after" },
+      ),
+    updateVariants: (
+      id: string,
+      revision: number,
+      variants: VariantDocument[],
+      priceFrom: number | null,
+    ) =>
+      products.findOneAndUpdate(
+        {
+          _id: new ObjectId(id),
+          ...(revision === 0
+            ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] }
+            : { revision }),
+        },
+        {
+          $set: { variants, priceFrom, updatedAt: new Date() },
           $inc: { revision: 1 },
         },
         { returnDocument: "after" },

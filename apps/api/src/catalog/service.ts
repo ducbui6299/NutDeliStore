@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import type {
   Category,
   Page,
@@ -12,6 +13,7 @@ import type {
   ProductListQuery,
   ProductInput,
   ProductPatch,
+  VariantDocument,
 } from "./repository.js";
 export class CatalogError extends Error {
   constructor(
@@ -47,10 +49,30 @@ export function productDto(item: ProductDocument): AdminProduct {
     description: item.description,
     revision: item.revision ?? 0,
     gallery: (item.gallery ?? []).map((image) => ({
-      ...image,
+      id: image.id,
+      width: image.width,
+      height: image.height,
       url: "/api/admin/products/" + id + "/gallery/" + image.id,
     })),
     thumbnailId: item.thumbnailId ?? null,
+    priceFrom: item.priceFrom ?? null,
+    variants: (item.variants ?? []).map((variant) => ({
+      id: variant.id,
+      label: variant.label,
+      price: variant.price,
+      active: variant.active,
+      ...(variant.mode === "in-stock"
+        ? {
+            mode: "in-stock" as const,
+            stock: variant.inventoryBalance,
+            available: variant.active && variant.inventoryBalance > 0,
+          }
+        : {
+            mode: "pre-order" as const,
+            preparationEstimate: variant.preparationEstimate!,
+            available: variant.active,
+          }),
+    })),
   };
 }
 function missing(): never {
@@ -102,6 +124,55 @@ export function catalogService(
       const item = await repository.updateProduct(id, patch);
       return item ? productDto(item) : missing();
     },
+    async saveVariant(
+      id: string,
+      revision: number,
+      input: VariantInput,
+      variantId?: string,
+    ) {
+      const product = await repository.findProduct(id);
+      if (!product) return missing();
+      if ((product.revision ?? 0) !== revision) conflict();
+      const variants = product.variants ?? [];
+      const current = variantId
+        ? variants.find((variant) => variant.id === variantId)
+        : undefined;
+      if (variantId && !current) return missing();
+      if (!current && variants.length >= 100)
+        throw new CatalogError(
+          400,
+          "VARIANT_LIMIT",
+          "Mỗi sản phẩm có tối đa 100 quy cách.",
+        );
+      const variant: VariantDocument = {
+        id: current?.id ?? new ObjectId().toHexString(),
+        label: input.label,
+        price: input.price,
+        active: input.active,
+        mode: input.mode,
+        inventoryBalance:
+          input.mode === "in-stock"
+            ? (input.stock ?? current?.inventoryBalance ?? 0)
+            : (current?.inventoryBalance ?? 0),
+        ...(input.mode === "pre-order"
+          ? { preparationEstimate: input.preparationEstimate }
+          : {}),
+      };
+      const updated = current
+        ? variants.map((value) => (value.id === current.id ? variant : value))
+        : [...variants, variant];
+      const activePrices = updated
+        .filter((value) => value.active)
+        .map((value) => value.price);
+      const result = await repository.updateVariants(
+        id,
+        revision,
+        updated,
+        activePrices.length ? Math.min(...activePrices) : null,
+      );
+      if (!result) conflict();
+      return productDto(result);
+    },
     async listCategories(query: ListQuery): Promise<Page<Category>> {
       const { items, total } = await repository.listCategories(query);
       return {
@@ -124,4 +195,16 @@ export function catalogService(
       return item ? categoryDto(item) : missing();
     },
   };
+}
+
+export type VariantInput = { label: string; price: number; active: boolean } & (
+  | { mode: "in-stock"; stock?: number }
+  | { mode: "pre-order"; preparationEstimate: string }
+);
+function conflict(): never {
+  throw new CatalogError(
+    409,
+    "PRODUCT_CONFLICT",
+    "Sản phẩm đã thay đổi. Tải lại trước khi lưu để giữ dữ liệu mới nhất.",
+  );
 }

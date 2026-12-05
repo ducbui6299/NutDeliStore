@@ -1,12 +1,13 @@
 "use client";
 import { useState } from "react";
-import { GalleryEditor } from "./gallery-editor";
 import { useForm } from "@mantine/form";
 import { Alert, Button, Stack, Text, Textarea, TextInput } from "@mantine/core";
 import type { AdminProduct } from "@nutdeli/contracts";
 import { useAdminSession } from "../../admin-frame";
 import { CategoryPicker } from "../../catalog/category-picker";
 import { catalogRequest, mutationHeaders } from "../../catalog/client";
+import { VariantEditor } from "./variant-editor";
+import { GalleryEditor } from "./gallery-editor";
 export function ProductEditor({
   item,
   onSaved,
@@ -35,7 +36,7 @@ export function ProductEditor({
     },
   });
   return (
-    <>
+    <Stack>
       <form
         noValidate
         onSubmit={form.onSubmit(async (values) => {
@@ -103,7 +104,8 @@ export function ProductEditor({
           </Button>
         </Stack>
       </form>
+      {product && <VariantEditor product={product} onChanged={setProduct} />}
       {product && <GalleryEditor product={product} onChanged={setProduct} />}
-    </>
+    </Stack>
   );
 }
