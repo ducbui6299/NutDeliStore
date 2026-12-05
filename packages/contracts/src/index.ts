@@ -147,3 +147,18 @@ export interface OrderReceipt extends Omit<CartQuote, "fingerprint"> {
   recipient: OrderRecipient;
   createdAt: string;
 }
+export interface AdminOrderSummary {
+  id: string;
+  code: string;
+  createdAt: string;
+  recipientName: string;
+  grandTotal: number;
+  status: OrderStatus;
+}
+export interface AdminOrder extends OrderReceipt {
+  id: string;
+}
+export interface OrderProgressCommand {
+  expectedStatus: "pending" | "confirmed" | "shipping";
+  status: "confirmed" | "shipping" | "completed";
+}

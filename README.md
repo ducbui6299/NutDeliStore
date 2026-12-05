@@ -240,3 +240,22 @@ The browser saves the complete purchase attempt before sending it. If the respon
 The request travels through `orders/http.ts` validation, `orders/service.ts` quote/idempotency/snapshot rules and `orders/repository.ts` MongoDB session writes. Shared browser-safe DTOs are in packages/contracts. See [ADR0010](docs/adr/0010-guest-cod-checkout.md) for retry/receipt security and ticket11/12 handoff. Variant IDs accept existing24hex and32hex identities consistently; Product/Category IDs remain strict24hex.
 
 Targeted checks use `node --import tsx --env-file=.env.test --test --test-concurrency=1 tests/api/checkout.test.ts` and `npm.cmd run test:browser -- tests/browser/checkout.test.ts` in an isolated checkout suite. Run API and browser tests sequentially when they share that suite. Checkout browser artifacts are disabled so private receipt capabilities are not captured.
+
+## Admin COD fulfillment
+
+Open **Đơn hàng** at `/admin/orders` to view newest Orders in bounded pages (default50, maximum100). Open **Xem** for recipient name, phone, full address/note and the purchased shop/line/price/fee/mode/preparation snapshots. Catalog edits do not rewrite these snapshots. Follow **Xác nhận đơn → Bắt đầu giao hàng → Hoàn tất và đã thu COD**. Completion records successful delivery and collected COD. A repeated or stale command conflicts and offers **Tải lại đơn hàng**.
+
+Authenticated `GET /api/admin/orders?page=1&limit=50` returns only summary fields and page metadata; `GET /api/admin/orders/:id` separately loads details. `PATCH /api/admin/orders/:id/status` accepts only `{expectedStatus,status}` and inherits session, CSRF and trusted-origin checks. MongoDB conditionally matches the persisted source status before updating status/time; immutable purchase/recipient/totals and retry capabilities cannot be mass assigned. Lists/details remain uncached, and successful audit records contain Order ID/from/to only. The UI uses ordinary rows up to20 and virtual rows beyond20, with ID-based selection/focus and abortable detail requests. See [ADR0011](docs/adr/0011-admin-order-progress.md) for the contract and ticket12 inventory hooks; forward progress never moves stock.
+
+Targeted checks after preparing the isolated orders suite (API4011/web3011):
+
+```powershell
+node --import tsx --env-file=.env.test --test --test-concurrency=1 tests/api/admin-orders.test.ts
+npm.cmd run test:browser -- tests/browser/admin-orders.test.ts
+$env:API_INTERNAL_URL='http://127.0.0.1:4011'
+npm.cmd run build
+$env:TEST_PRODUCTION='true'
+npm.cmd run test:browser -- tests/browser/admin-orders.test.ts tests/browser/checkout.test.ts
+```
+
+Run API and browser suites sequentially when sharing the suite database. Order browser artifacts are disabled to avoid retaining recipient/capability material. Cancellation and physically received returns remain ticket12; full delivery review/restart evidence belongs to ticket14.

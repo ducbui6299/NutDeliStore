@@ -1,3 +1,4 @@
+import { adminOrderRouter } from "./orders/admin-http.js";
 import { orderRouter } from "./orders/http.js";
 import { orderRepository } from "./orders/repository.js";
 import { orderService } from "./orders/service.js";
@@ -113,6 +114,17 @@ export function createApp(
     ),
   );
   app.use("/api/admin", settingsRouter(settings));
+  // This mount follows auth.requireAdmin above: all reads require a session,
+  // every mutation requires the existing session-bound CSRF and trusted origin.
+  app.use(
+    "/api/admin",
+    adminOrderRouter(
+      orderService(
+        orderRepository(database),
+        quoteService(quoteRepository(database), settings),
+      ),
+    ),
+  );
   app.post("/api/admin/password", auth.changePassword);
   app.use((_request, response) => {
     response.status(404).json({
