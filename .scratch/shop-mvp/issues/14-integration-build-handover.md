@@ -4,7 +4,9 @@
 
 **Blocked by:** [03: Đổi và reset mật khẩu, thu hồi phiên cũ](03-admin-password.md); [08: Tìm kiếm, lọc và sắp xếp sản phẩm](08-catalog-discovery.md); [12: Hủy đơn, nhận hoàn hàng và cộng trả tồn đúng một lần](12-cancel-and-return.md); [13: Admin thay tên shop, logo và phí giao hàng](13-shop-settings.md)
 
-**Status:** ready-for-agent
+**Status:** claimed
+
+**Owner:** feat/14-integration-build-handover; ready for independent review.
 
 **Spec:** [NutDeli MVP](../spec.md)
 
@@ -12,20 +14,35 @@
 
 ## Acceptance criteria
 
-- [ ] Đối chiếu toàn bộ spec và acceptance đã duyệt; chạy các luồng khách/admin trên desktop/mobile, bao gồm search, gallery, giỏ và ba loại đơn COD.
-- [ ] Nghiệm thu Mantine/theme/forms/gallery trong production build, không lỗi styles/hydration; react-virtuoso xử lý bảng admin lớn, đúng hành động/focus theo ID và không crash với trang ngắn/rỗng.
-- [ ] Kiểm tra qua API/browser rằng search/filter/sort/paging do BE thực hiện, mọi request list hữu hạn (mặc định 24/50, tối đa 100), metadata đúng và FE không tải toàn collection rồi xử lý tại chỗ.
-- [ ] Có bằng chứng cho limit 20 nhưng chỉ có 10 kết quả, 0 kết quả, trang cuối thiếu và trang hợp lệ vượt cuối đều xử lý đúng; limit 0/âm/số lẻ/vượt 100/sai kiểu không mở truy vấn vô hạn hoặc gây 500.
-- [ ] Kiểm tra global filter/sort nhiều trang, tie-break ổn định, URL/reset trang và response cũ không ghi đè query mới; quan sát payload và truy vấn đại diện để đánh giá giới hạn dữ liệu, không tuyên bố hiệu năng khi chưa đo.
-- [ ] Chạy regression bảo mật qua API thật: thiếu quyền/CSRF, origin sai, session hết hạn/thu hồi, giới hạn đăng nhập, upload xấu, validation và quyền xem xác nhận đơn.
-- [ ] Kiểm tra liên chức năng: đổi giá/phí ship cần xác nhận quote mới; đổi tên/logo lên storefront; catalog sửa không đổi đơn cũ; hủy/hoàn không cộng tồn hai lần.
-- [ ] Typecheck, lint phù hợp và bộ test hành vi đạt; build cả Next.js và Express, khởi động đúng output production rồi chạy smoke mua hàng và admin với MongoDB thật.
-- [ ] Rebuild/restart không mất dữ liệu hoặc ảnh; cấu hình cookie local HTTP/HTTPS có hướng dẫn rõ, không nhầm local milestone với public deployment đã kiểm tra.
-- [ ] Có khoảng mười sản phẩm demo đủ quy cách/ảnh/trạng thái, seed chạy lại an toàn, dữ liệu test tách biệt và không tự reset mật khẩu admin hoặc xóa đơn thật.
-- [ ] README hướng dẫn prerequisites, môi trường, seed/provision/reset, development, test, build/start và lưu dữ liệu; giải thích một luồng UI → API → nghiệp vụ → database cho mục tiêu học.
+- [x] Đối chiếu toàn bộ spec và acceptance đã duyệt; chạy các luồng khách/admin trên desktop/mobile, bao gồm search, gallery, giỏ và ba loại đơn COD.
+- [x] Nghiệm thu Mantine/theme/forms/gallery trong production build, không lỗi styles/hydration; react-virtuoso xử lý bảng admin lớn, đúng hành động/focus theo ID và không crash với trang ngắn/rỗng.
+- [x] Kiểm tra qua API/browser rằng search/filter/sort/paging do BE thực hiện, mọi request list hữu hạn (mặc định 24/50, tối đa 100), metadata đúng và FE không tải toàn collection rồi xử lý tại chỗ.
+- [x] Có bằng chứng cho limit 20 nhưng chỉ có 10 kết quả, 0 kết quả, trang cuối thiếu và trang hợp lệ vượt cuối đều xử lý đúng; limit 0/âm/số lẻ/vượt 100/sai kiểu không mở truy vấn vô hạn hoặc gây 500.
+- [x] Kiểm tra global filter/sort nhiều trang, tie-break ổn định, URL/reset trang và response cũ không ghi đè query mới; quan sát payload và truy vấn đại diện để đánh giá giới hạn dữ liệu, không tuyên bố hiệu năng khi chưa đo.
+- [x] Chạy regression bảo mật qua API thật: thiếu quyền/CSRF, origin sai, session hết hạn/thu hồi, giới hạn đăng nhập, upload xấu, validation và quyền xem xác nhận đơn.
+- [x] Kiểm tra liên chức năng: đổi giá/phí ship cần xác nhận quote mới; đổi tên/logo lên storefront; catalog sửa không đổi đơn cũ; hủy/hoàn không cộng tồn hai lần.
+- [x] Typecheck, lint phù hợp và bộ test hành vi đạt; build cả Next.js và Express, khởi động đúng output production rồi chạy smoke mua hàng và admin với MongoDB thật.
+- [x] Rebuild/restart không mất dữ liệu hoặc ảnh; cấu hình cookie local HTTP/HTTPS có hướng dẫn rõ, không nhầm local milestone với public deployment đã kiểm tra.
+- [x] Có khoảng mười sản phẩm demo đủ quy cách/ảnh/trạng thái, seed chạy lại an toàn, dữ liệu test tách biệt và không tự reset mật khẩu admin hoặc xóa đơn thật.
+- [x] README hướng dẫn prerequisites, môi trường, seed/provision/reset, development, test, build/start và lưu dữ liệu; giải thích một luồng UI → API → nghiệp vụ → database cho mục tiêu học.
 - [ ] Review thay đổi theo spec và chuẩn repo, sửa các phát hiện; báo cáo lệnh đã chạy, kết quả và phần chưa kiểm chứng bằng chứng thực tế, không đánh dấu hoàn thành khi chỉ mới phê duyệt yêu cầu.
 
 ## Verification
 
 Kiểm thử hành vi tại các điểm API với MongoDB test riêng và trình duyệt đã duyệt trong spec, theo phạm vi của ticket. Đối chiếu bằng kết quả quan sát qua giao diện/API; không viết test chỉ lặp lại cách triển khai. Ticket cuối bổ sung smoke test production build và nghiệm thu toàn hệ thống.
 
+## Answer / executed verification
+
+Ticket 14 implementation and integrated acceptance are ready for independent review; formal review checkbox above remains pending by root coordination. Full evidence, test-to-requirement matrix, measured query/payload tables and limitations: [docs/handover.md](../../../docs/handover.md).
+
+- Real API/MongoDB full regression: `npm.cmd run test:api` **85/85**, latest run48.4s, zero failures/skips; seed CLI red→green before full suite.
+- Typecheck and lint pass. Both Express and Next production builds pass at API_INTERNAL_URL4014 after fixing explicit monorepo Turbopack root relative to config.
+- Complete compiled-server production Chrome browser regression **82/82** (41 desktop/41 mobile,4.0m). Actual admin-created Category/Product/24hex variants/gallery/publish→search/cart/reload/checkout→admin confirmed/shipping/completed trace included; real-created mixed checkout cancel/return traces included in existing returns suite. Stronger gallery-decode screenshot trace rerun **2/2**,22s.
+- `npm.cmd run test:production:persistence` passes actual stop/build/start of both outputs with isolated acceptance DB/media: exact HTTP Product/stock/Order/settings and served image hashes preserved; session and duplicate retry preserved, still one Order. Canonical read-only production smoke remains unchanged; root will build normal API4000 after review.
+- Discovery fixture tests **4/4**, actual explain107 Products/106 published, indexed first20=20keys/20docs; literalname95docs for20; deeper skip80=100keys. HTTP payload default24=6658bytes, limit20=5558, cap100=27549; limits/metadata/empty/partial and projection verified. Raw canonical runtime jsonl plus full tables in handover.
+- Safe demo CLI inserts10 Products (8published/1draft/1hidden), owned CC0 illustrations, stable IDs,2gallery images and valid stock/pre-order/inactive variants. Dedicated CLI+HTTP test buys one (20→19), edits catalog/category/name/fee/logo, reruns concurrently and proves exact preservation of catalog/stock/Order/media/settings/session/password. Canonical `.env` target verified then seed inserted10, rerun0; read-only HTTP8products/16images200 and0fakeOrders. Root digest comparison confirms existing settings/Admin docs and owner credential file exact unchanged.
+- Actual private env/credential values compared against source and shipped browser assets: PASS without printing values. Canonical runtime/screenshots remain outside Git.
+- Eight screenshot paths under `D:/DannyStore/.runtime/acceptance/integration14/`, desktop/mobile × storefront/product/admin-products/admin-order; synthetic customer only. Root inspected visuals; product capture now waits rendered interactive gallery and decoded image.
+- README rewritten in Vietnamese for FE learning: prerequisites/npm.cmd, env/auth replica set, safe seed/provision/reset, dev/test/build/start, health URLs, persistence/backup/local HTTP vs HTTPS, concrete UI→Express→service→Mongo transaction trace and Mermaid.
+
+Pending only root-coordinated independent Standards/Spec review against58057d8, fresh implementer fixes, and post-review normal4000 production check/cleanup. No public deployment/HTTPS/Safari/large-scale or external penetration-test claims.

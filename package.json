@@ -28,7 +28,9 @@
     "admin:provision": "tsx --env-file=.env scripts/provision-admin.ts",
     "seed:settings": "tsx --env-file=.env scripts/seed-settings.ts",
     "db:test-env": "node scripts/local-mongo.mjs test-env",
-    "test:production": "node scripts/smoke-production.mjs"
+    "test:production": "node scripts/smoke-production.mjs",
+    "seed:demo": "tsx --env-file=.env scripts/seed-demo.ts",
+    "test:production:persistence": "node --env-file=.env.test scripts/production-persistence.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
