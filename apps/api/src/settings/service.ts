@@ -1,3 +1,4 @@
+import type { ClientSession } from "mongodb";
 import type { PublicSettings } from "@nutdeli/contracts";
 import type { mediaStorage, ImageUpload } from "../media/storage.js";
 import type { settingsRepository, SettingsDocument } from "./repository.js";
@@ -29,8 +30,8 @@ export function settingsService(
   media: ReturnType<typeof mediaStorage>,
 ) {
   return {
-    async getPublic(): Promise<PublicSettings | null> {
-      const shop = await repository.findShop();
+    async getPublic(session?: ClientSession): Promise<PublicSettings | null> {
+      const shop = await repository.findShop(session);
       return shop ? dto(shop) : null;
     },
     async getAdmin(): Promise<PublicSettings> {
