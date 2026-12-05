@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState, type FormEvent } from "react";
 import {
   Alert,
@@ -14,12 +14,22 @@ import {
 } from "@mantine/core";
 import Link from "next/link";
 
-export function LoginForm({ expired }: { expired: boolean }) {
+export function LoginForm({
+  expired,
+  passwordChanged,
+}: {
+  expired: boolean;
+  passwordChanged: boolean;
+}) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState(
-    expired ? "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại." : "",
+    passwordChanged
+      ? "Đã đổi mật khẩu. Mọi phiên cũ đã kết thúc. Vui lòng đăng nhập lại."
+      : expired
+        ? "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại."
+        : "",
   );
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,7 +81,14 @@ export function LoginForm({ expired }: { expired: boolean }) {
           <form onSubmit={submit}>
             <Stack>
               {message && (
-                <Alert color="red" role="alert">
+                <Alert
+                  color={
+                    passwordChanged && message.startsWith("Đã đổi mật khẩu.")
+                      ? "green"
+                      : "red"
+                  }
+                  role="alert"
+                >
                   {message}
                 </Alert>
               )}

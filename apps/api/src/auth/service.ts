@@ -1,4 +1,4 @@
-﻿import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { hash, verify } from "argon2";
 import { z } from "zod";
 import { PASSWORD_OPTIONS, usernameSchema } from "./provision.js";
@@ -100,6 +100,33 @@ export function authService(
           Math.min(at + IDLE_MS, session.createdAt.getTime() + ABSOLUTE_MS),
         ),
       );
+    },
+    async changePassword(adminId: string, authVersion: number, input: unknown) {
+      const parsed = z
+        .object({
+          currentPassword: z.string().min(1).max(128),
+          newPassword: z.string().min(12).max(128),
+        })
+        .strict()
+        .safeParse(input);
+      if (!parsed.success) return { kind: "invalid" as const };
+      const admin = await repository.findAdminById(adminId);
+      if (!admin || admin.authVersion !== authVersion)
+        return { kind: "expired" as const };
+      if (!(await verify(admin.passwordHash, parsed.data.currentPassword)))
+        return { kind: "incorrect" as const };
+      const passwordHash = await hash(
+        parsed.data.newPassword,
+        PASSWORD_OPTIONS,
+      );
+      // Compare the version captured before verification. A reset/logout racing
+      // Argon2 must not let an older password overwrite newer credentials.
+      const replaced = await repository.replacePassword(
+        adminId,
+        admin.authVersion,
+        passwordHash,
+      );
+      return { kind: replaced ? ("success" as const) : ("expired" as const) };
     },
     async logout(adminId: string) {
       // Single-admin policy: log out all sessions. Version invalidation also

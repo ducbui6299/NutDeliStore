@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { AdminSession } from "@nutdeli/contracts";
 import {
@@ -61,6 +61,9 @@ export function AdminFrame({
               </Anchor>
               <Group>
                 <Text>{session.admin.username}</Text>
+                <Anchor component={Link} href="/admin/password">
+                  Đổi mật khẩu
+                </Anchor>
                 <Button variant="light" onClick={logout} loading={pending}>
                   Đăng xuất
                 </Button>

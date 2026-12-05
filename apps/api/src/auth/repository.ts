@@ -52,6 +52,19 @@ export function authRepository(database: Db) {
       );
       return result.matchedCount === 1;
     },
+    async replacePassword(
+      adminId: string,
+      authVersion: number,
+      passwordHash: string,
+    ) {
+      const result = await admins.updateOne(
+        { _id: adminId, authVersion },
+        { $set: { passwordHash }, $inc: { authVersion: 1 } },
+      );
+      if (result.matchedCount !== 1) return false;
+      await sessions.deleteMany({ adminId });
+      return true;
+    },
     async revokeAdminSessions(adminId: string) {
       await admins.updateOne({ _id: adminId }, { $inc: { authVersion: 1 } });
       await sessions.deleteMany({ adminId });
