@@ -55,6 +55,7 @@ export function createApp(
   app.use("/api/admin", auth.requireAdmin);
   app.get("/api/admin/session", auth.session);
   app.post("/api/admin/logout", auth.logout);
+  app.post("/api/admin/password", auth.changePassword);
   app.use((_request, response) => {
     response.status(404).json({
       error: { code: "NOT_FOUND", message: "Không tìm thấy nội dung." },
