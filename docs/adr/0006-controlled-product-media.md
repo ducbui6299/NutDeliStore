@@ -17,3 +17,7 @@ Publishing must validate the final gallery (one to five, thumbnail is a member) 
 Evidence: tests/api/gallery.test.ts observes real HTTP/MongoDB/media behavior, including concurrent uploads, thumbnail/removal races, variant/gallery races, invalid images and restart persistence. tests/browser/gallery.test.ts uses real Chrome/API for previews, radio choice, reorder/removal, reload, pending state, safe errors and conflict recovery on desktop/mobile.
 
 Implementation references: [Sharp constructor](https://sharp.pixelplumbing.com/api-constructor/), [metadata versus decoding](https://sharp.pixelplumbing.com/api-input/), [output metadata defaults](https://sharp.pixelplumbing.com/api-output/), [Multer limits](https://expressjs.com/en/resources/middleware/multer/). These explain the chosen controls; passing behavior evidence is recorded in the ticket.
+
+## Ticket13 logo reuse
+
+Shop settings now reuse this processor and storage. The settings document owns a distinct generated logo reference; replacement swaps only that reference and atomically captures the actual displaced logo for cleanup. Scalar settings writes never modify logos, and logo cleanup never accepts Product IDs or caller URLs. Public logo retrieval verifies the current settings reference. See [ADR0013](0013-shop-settings.md) and ticket13 for concurrency, security, public branding and persistence evidence.

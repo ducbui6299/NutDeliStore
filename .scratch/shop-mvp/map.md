@@ -13,6 +13,8 @@
 
 - [06: Thư viện ảnh](issues/06-product-gallery.md) đã resolved: gallery tối đa năm ảnh với thumbnail radio, preview/reorder/remove; API kiểm tra quyền và CSRF trước multipart, decode có giới hạn và lưu WebP loại metadata tại runtime bền vững. Gallery/variant dùng chung revision CAS và chỉ cập nhật trường sở hữu. Sau merge05: API37/37, browser production28/28 desktop/mobile, typecheck/lint và hai build thành công. Xem ADR0006 cho hook công khai và tái sử dụng media cho logo.
 
+- [13: Cấu hình cửa hàng](issues/13-shop-settings.md) đã resolved: tên/phí VND (kể cả 0) lưu MongoDB, logo dùng chung bộ kiểm tra Sharp an toàn và tham chiếu thuộc settings; swap nguyên tử không xóa logo thắng đồng thời hay ảnh Product. Header và tiêu đề dùng public settings, form chỉ gửi trường đã sửa để giữ thay đổi đồng thời. API42/42, browser production32/32 và settings6/6 sau bản sửa concurrency cuối, typecheck/lint và hai build thành công. Xem [ADR0013](../../docs/adr/0013-shop-settings.md) cho contract phí hiện hành và snapshot Order bất biến ở tickets09/10/14.
+
 ## Fog
 
 - Ticket07 sẽ bổ sung công khai sản phẩm và chỉ phục vụ ảnh ẩn danh cho tham chiếu thuộc sản phẩm published; ticket04/05/06 vẫn giữ API admin riêng tư.

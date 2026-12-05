@@ -202,3 +202,11 @@ Gallery uploads use `POST /api/admin/products/:id/gallery` with multipart `revis
 Keep absolute `UPLOAD_DIR` at canonical `.runtime/uploads/` (or the helper-created suite media directory), outside worktrees, build output and webroot. Rebuilds and API restarts preserve these files and MongoDB references. Back up database and media together. Handled processing/CAS failures remove staged files; removed references commit before unlink. An abrupt system failure can leave an unreferenced file because files and MongoDB cannot commit atomically. Never delete runtime media to fix a build. See [controlled media ADR](docs/adr/0006-controlled-product-media.md) for ticket07 publication and ticket13 logo extension points.
 
 Targeted checks: `node --import tsx --env-file=.env.test --test --test-concurrency=1 tests/api/gallery.test.ts` and `npm.cmd run test:browser -- tests/browser/gallery.test.ts`.
+
+## Shop configuration
+
+Open **Cấu hình cửa hàng** at /admin/settings after signing in. Save a name (1–100 characters) and a flat integer VND shipping fee from 0 through 1,000,000,000; zero means free shipping. Upload one JPEG/PNG/WebP logo up to 5 MiB. The API applies the same full decoding, dimension limits, generated filenames and metadata stripping as Product galleries. Failed uploads show safe feedback and preserve the saved logo. Replacing a logo cleans up only the displaced settings-owned asset, preserving Product images. Reload to read the saved values.
+
+GET /api/settings remains public and returns only shopName, logoUrl and shippingFee. The storefront's shared ShopBrand component displays the configured name, with a logo when present. Public logo retrieval checks the current settings reference; replaced/unknown IDs are unavailable. Settings live in MongoDB and processed logos in persistent UPLOAD_DIR, so builds and ordinary server restarts preserve both. Keep database and media together in backups.
+
+For the later Cart/checkout slices, backend quotes read the current flat fee once per complete Order; accepted Orders must copy the name and fee into immutable snapshots. Changing shop configuration never rewrites old Orders. See docs/adr/0013-shop-settings.md for the API and concurrency contract and ticket14's remaining checkout integration checks.
