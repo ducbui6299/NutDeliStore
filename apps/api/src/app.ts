@@ -1,3 +1,6 @@
+import { orderRouter } from "./orders/http.js";
+import { orderRepository } from "./orders/repository.js";
+import { orderService } from "./orders/service.js";
 import { quoteRouter } from "./cart/http.js";
 import { quoteRepository } from "./cart/repository.js";
 import { quoteService } from "./cart/service.js";
@@ -32,7 +35,7 @@ export function createApp(
       origin: options.webOrigin,
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-      allowedHeaders: ["Content-Type", "X-CSRF-Token"],
+      allowedHeaders: ["Content-Type", "X-CSRF-Token", "X-Receipt-Secret"],
     }),
   );
   app.use("/api/admin", (_request, response, next) => {
@@ -76,6 +79,15 @@ export function createApp(
   app.use(
     "/api",
     quoteRouter(quoteService(quoteRepository(database), settings)),
+  );
+  app.use(
+    "/api",
+    orderRouter(
+      orderService(
+        orderRepository(database),
+        quoteService(quoteRepository(database), settings),
+      ),
+    ),
   );
   const auth = createAdminAuth(database, {
     webOrigin: options.webOrigin,

@@ -31,6 +31,7 @@ type CartContextValue = {
   changeQuantity: (variantId: string, quantity: number) => void;
   remove: (variantIds: string[]) => void;
   applyQuote: (lines: QuoteLine[]) => void;
+  completePurchase: (lines: { variantId: string; quantity: number }[]) => void;
 };
 const CartContext = createContext<CartContextValue | null>(null);
 function validQuantity(value: number) {
@@ -50,7 +51,7 @@ function restore(raw: string | null): CartLine[] {
     const line = item as CartLine;
     if (
       !/^[a-f0-9]{24}$/.test(line.productId) ||
-      !/^[a-f0-9]{32}$/.test(line.variantId) ||
+      !/^(?:[a-f0-9]{24}|[a-f0-9]{32})$/.test(line.variantId) ||
       !validQuantity(line.quantity) ||
       !Number.isSafeInteger(line.unitPrice) ||
       line.unitPrice < 0 ||
@@ -139,6 +140,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }),
     );
   }, []);
+  const completePurchase = useCallback(
+    (purchased: { variantId: string; quantity: number }[]) => {
+      setLines((current) =>
+        current.filter(
+          (line) =>
+            !purchased.some(
+              (item) =>
+                item.variantId === line.variantId &&
+                item.quantity === line.quantity,
+            ),
+        ),
+      );
+    },
+    [],
+  );
   const remove = useCallback(
     (ids: string[]) =>
       setLines((current) =>
@@ -198,7 +214,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }
   return (
     <CartContext.Provider
-      value={{ lines, ready, notice, add, changeQuantity, remove, applyQuote }}
+      value={{
+        lines,
+        ready,
+        notice,
+        add,
+        changeQuantity,
+        remove,
+        applyQuote,
+        completePurchase,
+      }}
     >
       {children}
     </CartContext.Provider>

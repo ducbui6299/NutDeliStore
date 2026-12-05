@@ -1,0 +1,7 @@
+.summary {
+  overflow-wrap: anywhere;
+}
+.recipient {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

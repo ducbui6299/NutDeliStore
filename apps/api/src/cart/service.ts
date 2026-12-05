@@ -50,7 +50,7 @@ export function parseCart(input: unknown): CartSelection[] {
         typeof item.productId !== "string" ||
         !/^[a-f0-9]{24}$/.test(item.productId) ||
         typeof item.variantId !== "string" ||
-        !/^[a-f0-9]{32}$/.test(item.variantId) ||
+        !/^(?:[a-f0-9]{24}|[a-f0-9]{32})$/.test(item.variantId) ||
         !Number.isSafeInteger(item.quantity) ||
         (item.quantity as number) < 1 ||
         (item.quantity as number) > CART_LIMITS.quantity

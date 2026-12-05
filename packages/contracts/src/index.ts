@@ -124,3 +124,26 @@ export interface CartLineIssue {
   code: "UNAVAILABLE" | "INSUFFICIENT_STOCK";
   message: string;
 }
+
+export interface OrderRecipient {
+  name: string;
+  phone: string;
+  address: string;
+  note: string;
+}
+export interface OrderRequest {
+  lines: CartSelection[];
+  recipient: OrderRecipient;
+  acceptedFingerprint: string;
+  attemptKey: string;
+  receiptSecret: string;
+}
+export type OrderStatus =
+  "pending" | "confirmed" | "shipping" | "completed" | "cancelled" | "returned";
+export interface OrderReceipt extends Omit<CartQuote, "fingerprint"> {
+  code: string;
+  status: OrderStatus;
+  paymentMethod: "COD";
+  recipient: OrderRecipient;
+  createdAt: string;
+}
