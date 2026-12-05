@@ -1,0 +1,120 @@
+# NutDeli
+
+Vietnamese shop foundation: Next.js App Router → Express REST API → authenticated local MongoDB replica set. Ticket 01 delivers the database-backed homepage; catalog, admin access and checkout follow in the dependency-ordered tickets under .scratch/shop-mvp/issues/.
+
+## Windows prerequisites and setup
+
+Use Node.js 24.11+ (24.x), npm 11, Git and MongoDB Community 8.2. The installed executable defaults to C:/Program Files/MongoDB/Server/8.2/bin/mongod.exe; set MONGOD_PATH privately if it lives elsewhere. Chrome is used for browser checks (Playwright channel chrome).
+
+Run from the repository/worktree root in PowerShell:
+
+```powershell
+npm.cmd ci
+npm.cmd run db:setup
+npm.cmd run db:verify
+npm.cmd run seed:settings
+```
+
+Use npm.cmd because this machine's PowerShell policy blocks npm.ps1. db:setup creates the project's own loopback MongoDB process on port 27018, replica set nutdeli-local, and separate nutdeli/nutdeli_test databases. It never changes the shared MongoDB service on 27017. An occupied project port causes a failure rather than terminating an unknown process.
+
+Persistent database files, the replica-set keyfile and private owner credentials live under the canonical Git repository's .runtime/mongo/ (D:/DannyStore/.runtime/mongo here), outside temporary worktrees. Uploaded media is reserved under canonical .runtime/uploads/, outside build output and the webroot. db:stop stops only the project instance; db:start restarts it with existing data. Never delete the runtime directory to resolve an ordinary build or test problem. Back up database data and media together before deliberate data maintenance. Do not copy private runtime files into Git or share them in logs.
+
+The first setup creates ignored .env, .env.test and apps/web/.env.local files with random private credentials. Repeating setup preserves both data and existing environment files; another worktree can run setup to create its missing environment files using the same isolated project instance. The application has readWrite permission only on nutdeli; its test identity has readWrite only on its designated test database. The owner identity is used exclusively by local setup/stop/test-provisioning commands. db:verify checks authentication, denied anonymous/cross-database access, and real transaction commit/rollback.
+
+seed:settings inserts the initial shop configuration only if absent. It never resets an existing shop name, shipping fee, orders or other data. There are no reusable default admin credentials. Admin setup/password reset and catalog/demo seed commands belong to later tickets.
+
+## Environment
+
+The committed .env.example files contain placeholders only. Never expose database credentials or SESSION_SECRET through NEXT_PUBLIC_ variables. API startup validates required values and prints field names rather than invalid secret values.
+
+| Variable         | Purpose                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| MONGODB_URI      | Authenticated replica-set connection, kept on the API side                            |
+| MONGODB_DB       | Isolated database named nutdeli or nutdeli_*                                          |
+| API_PORT         | Loopback Express port; local application default 4000                                 |
+| WEB_ORIGIN       | Exact trusted frontend origin; default http://127.0.0.1:3000                          |
+| SESSION_SECRET   | Random private value of at least 32 characters, reserved for admin sessions           |
+| COOKIE_SECURE    | true under HTTPS; false allowed only with a loopback frontend origin                  |
+| UPLOAD_DIR       | Absolute persistent media directory outside build output                              |
+| API_INTERNAL_URL | In apps/web/.env.local: loopback API origin; server-only, also used by the /api proxy |
+| TEST_WEB_PORT    | Optional .env.test browser frontend port, default 3001                                |
+
+The HTTP/cookie exception supports this local milestone only. Public access requires HTTPS, secure cookies and deployment-specific checks. CORS is restricted to WEB_ORIGIN; it does not authorize admin operations. Session/CSRF/authorization middleware is added by ticket 02.
+
+## Run and build
+
+Use two terminals at the repository root:
+
+```powershell
+npm.cmd run dev:api
+```
+
+```powershell
+npm.cmd run dev:web
+```
+
+Open http://127.0.0.1:3000. The homepage uses the MongoDB shop name and shipping fee; missing/unavailable API data produces Vietnamese retry feedback. Its loading boundary renders a skeleton while the server fetch is pending.
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run build
+```
+
+Both production builds are separate workspaces. Start each in a terminal:
+
+```powershell
+npm.cmd run start:api
+```
+
+```powershell
+npm.cmd run start:web
+```
+
+Build and start with the same API_INTERNAL_URL: Next's /api rewrite destination is selected during its build. Database data/media remain outside .next/ and dist/ and survive these commands.
+
+## Verification and isolated feature worktrees
+
+Tests use the approved real HTTP API/MongoDB and browser boundaries. They never drop the development database. Foundation fixtures touch only the test database settings document. API files run sequentially; run API and browser suites sequentially when they share the same suite name. Playwright refuses to reuse a process already on its ports.
+
+```powershell
+npm.cmd run db:test-env -- foundation 4001 3001
+npm.cmd run test:api
+npm.cmd run test:browser
+npm.cmd run test:production
+```
+
+The last command expects both production builds, seeded development settings, and free ports 3000/4000. It starts and stops its own built servers, exercises real HTTP and Chrome, checks the /api proxy, SSR branding, Mantine styles and hydration. It does not yet exercise login, checkout or uploads.
+
+For parallel feature worktrees, provision a distinct lowercase suite name and pair of ports in each worktree:
+
+```powershell
+npm.cmd run db:test-env -- catalog 4103 3103
+```
+
+This writes that worktree's ignored .env.test, with a separate scoped database/user named nutdeli_test_catalog, test media at canonical .runtime/test-uploads/catalog, API_PORT=4103, TEST_WEB_PORT=3103 and the corresponding WEB_ORIGIN. Test commands and Playwright consume this configuration automatically. Reuse a suite name only for the same feature; separate worktrees must not share a fixture database. Creating a suite changes no development data. Keep local owner state private; tests use only the suite credentials.
+
+## A request from UI to database
+
+1. The browser requests /. The async Server Component in apps/web/app/page.tsx calls getPublicSettings in apps/web/lib/settings.ts with no cache and a five-second timeout.
+2. That server-only helper sends GET /api/settings to the separate Express process. Browser client requests can use the same-origin /api/* rewrite; browser code never receives a MongoDB connection string.
+3. apps/api/src/app.ts handles HTTP, settings/service.ts selects public shop data, and settings/repository.ts queries the shop settings document with the official MongoDB driver.
+4. Express returns only shopName, logoUrl and shippingFee. Next renders the returned name in the initial HTML; Mantine hydrates with the shared green/cream theme. Database/API failures return safe feedback without a stack trace.
+
+Keep HTTP handling, domain/application services and database access separate within apps/api/src/<domain>/. Shared browser-safe DTOs live in packages/contracts; private configuration and secrets stay in the API. Existing app construction is createApp(database, {webOrigin}); ticket 02 can extend these options for session/auth configuration. MongoDB transactions use the connected MongoClient supplied by database.ts.
+
+## UI and HTTP contracts for subsequent tickets
+
+Use Mantine Core/Hooks/Form 9.9 with the single theme/provider in apps/web/app/. Import global Mantine styles in the root layout, use CSS Modules for page-specific layout, and keep browser interactivity in small client components. The generated apps/web/AGENTS.md points to the installed Next guides; follow those for the actual installed Next release.
+
+The gallery uses @mantine/carousel 9.9 with embla-carousel and embla-carousel-react 8.6 (compatible peer versions), importing its styles once when the gallery is added. Larger admin tables use react-virtuoso 4.18 with bounded server pages; ordinary storefront grids do not need virtualization. Check focus, row actions, short/empty data, styles and hydration when those screens arrive. None of these libraries justify fetching a whole collection.
+
+Every list endpoint must validate page/limit before building a MongoDB query. page is a positive safe integer starting at 1. Missing limit selects 24 storefront/50 admin; explicit limit is an unambiguous integer from 1 through 100. Reject zero, negative, fractional, excessive, nonnumeric, repeated or array/object values with HTTP400 and an ApiError. Never pass limit0 to MongoDB. Bound/validate skip as well. List implementations and their behavior tests belong to their respective feature tickets.
+
+The shared Page<T> contract is {items,page,limit,total,totalPages}. Apply authorization, visibility, search and filters before counting/paging; use deterministic sort plus an ID tie-breaker. A limit is a ceiling: ten matches at page1/limit20 return ten items, total10,totalPages1. No matches return items[],total0,totalPages0. A short final page or positive page beyond the end succeeds, with the requested page and an empty/short items array. Frontend criteria changes reset page1, use URL state and ignore stale responses. Virtualization never replaces these server bounds.
+
+HTTP failures use {error:{code,message}}. Business routes validate allowed keys and input at runtime, never accept raw MongoDB operators, and never return internal exception text. Sensitive admin responses must use no-store. Public settings already use no-store so owner changes appear on reload.
+
+## Versions and sources
+
+Dependencies are pinned exactly in workspace manifests and package-lock.json. Node24 is compatible with [Next's installation requirements](https://nextjs.org/docs/app/getting-started/installation), [Express5](https://expressjs.com/en/starter/installing/) and the [official MongoDB7 driver requirements](https://www.mongodb.com/docs/drivers/node/current/reference/release-notes/). Selected releases: Next16.5.0, React19.3.1, Mantine9.9.0, Express5.3.0 and MongoDB driver7.10.0. Mantine's React peer range accepts this React version; its [App Router guide](https://mantine.dev/guides/next/) informed provider/styles/ColorSchemeScript setup. The [MongoDB keyfile guide](https://www.mongodb.com/docs/manual/tutorial/enforce-keyfile-access-control-in-existing-replica-set/) informed isolated replica-set authentication. ESLint10 uses compatible TypeScript and React Hooks checks directly; Node types are pinned to24.x to match runtime.

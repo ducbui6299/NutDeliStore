@@ -1,0 +1,18 @@
+body {
+  margin: 0;
+  background: #faf7ef;
+  color: #233326;
+}
+a {
+  color: inherit;
+}
+* {
+  box-sizing: border-box;
+}
+::selection {
+  background: #dcefd9;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
