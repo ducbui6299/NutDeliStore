@@ -531,3 +531,53 @@ test("Stored gallery references, thumbnail choice and processed image bytes surv
   assert.equal(response.status, 200);
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), before);
 });
+
+test("Gallery and variant edits share the revision guard and preserve each others owned fields", async () => {
+  const item = await product();
+  const variant = {
+    label: "Túi 250g",
+    price: 65000,
+    active: true,
+    mode: "in-stock",
+    stock: 3,
+  };
+  const responses = await Promise.all([
+    upload(item.id, 0),
+    request("/products/" + item.id + "/variants", "POST", {
+      revision: 0,
+      ...variant,
+    }),
+  ]);
+  assert.deepEqual(
+    responses.map((response) => response.status).sort(),
+    [201, 409],
+  );
+  let saved = await (await request("/products/" + item.id)).json();
+  if (responses[0]!.status === 409)
+    assert.equal((await upload(item.id, saved.revision)).status, 201);
+  else
+    assert.equal(
+      (
+        await request("/products/" + item.id + "/variants", "POST", {
+          revision: saved.revision,
+          ...variant,
+        })
+      ).status,
+      201,
+    );
+  saved = await (await request("/products/" + item.id)).json();
+  assert.equal(saved.gallery.length, 1);
+  assert.equal(saved.thumbnailId, saved.gallery[0].id);
+  assert.equal(saved.variants.length, 1);
+  assert.equal(saved.variants[0].stock, 3);
+  assert.equal(saved.priceFrom, 65000);
+  assert.equal(saved.description, "Mô tả giữ nguyên");
+  const changed = await request("/products/" + item.id + "/gallery", "PATCH", {
+    revision: saved.revision,
+    imageIds: [],
+  });
+  assert.equal(changed.status, 200);
+  const withoutImages = await changed.json();
+  assert.deepEqual(withoutImages.variants, saved.variants);
+  assert.equal(withoutImages.priceFrom, 65000);
+});
