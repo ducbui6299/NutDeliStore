@@ -58,21 +58,18 @@ async function openGallery(page: BrowserPage) {
     .db(databaseName)
     .collection("categories")
     .insertOne({ _id: categoryId, name: "Hạt", createdAt: at, updatedAt: at });
-  await client
-    .db(databaseName)
-    .collection("products")
-    .insertOne({
-      _id: id,
-      name: "Hạnh nhân",
-      description: "Thành phần hạnh nhân",
-      categoryId: categoryId.toHexString(),
-      status: "draft",
-      revision: 0,
-      gallery: [],
-      thumbnailId: null,
-      createdAt: at,
-      updatedAt: at,
-    });
+  await client.db(databaseName).collection("products").insertOne({
+    _id: id,
+    name: "Hạnh nhân",
+    description: "Thành phần hạnh nhân",
+    categoryId: categoryId.toHexString(),
+    status: "draft",
+    revision: 0,
+    gallery: [],
+    thumbnailId: null,
+    createdAt: at,
+    updatedAt: at,
+  });
   await login(page);
   await page.goto("/admin/products");
   await page
@@ -146,13 +143,15 @@ test("Admin previews uploads, chooses one thumbnail, reorders and removes images
   ).toBeChecked();
   const images = page.getByRole("img", { name: /Ảnh sản phẩm/ });
   await expect(images).toHaveCount(2);
-  expect(
-    await images
-      .first()
-      .evaluate(
-        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
-      ),
-  ).toBe(true);
+  await expect
+    .poll(() =>
+      images
+        .first()
+        .evaluate(
+          (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+        ),
+    )
+    .toBe(true);
   expect(
     (await (await page.request.get("/api/admin/products/" + id)).json())
       .description,

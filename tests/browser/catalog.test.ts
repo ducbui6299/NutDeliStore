@@ -124,7 +124,9 @@ test("Admin maintains Categories and plain-text draft Products with persistence 
   ).toBeVisible();
   expect(await page.evaluate(() => "catalogUnsafe" in window)).toBe(false);
   expect(errors).toEqual([]);
-  expect((await page.request.get("/api/products")).status()).toBe(404);
+  const publicList = await page.request.get("/api/products");
+  expect(publicList.status()).toBe(200);
+  expect((await publicList.json()).items).toEqual([]);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

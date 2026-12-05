@@ -13,7 +13,10 @@
 
 - [06: Thư viện ảnh](issues/06-product-gallery.md) đã resolved: gallery tối đa năm ảnh với thumbnail radio, preview/reorder/remove; API kiểm tra quyền và CSRF trước multipart, decode có giới hạn và lưu WebP loại metadata tại runtime bền vững. Gallery/variant dùng chung revision CAS và chỉ cập nhật trường sở hữu. Sau merge05: API37/37, browser production28/28 desktop/mobile, typecheck/lint và hai build thành công. Xem ADR0006 cho hook công khai và tái sử dụng media cho logo.
 
+
+- [07: Công khai và xem sản phẩm](issues/07-publish-and-browse.md) đã resolved: API42/42, browser storefront development6/6 và production8/8; toàn bộ28 ca liên quan đạt qua các lượt chạy cùng4/4 hồi quy đã sửa, typecheck/lint và hai production build đạt. Publish kiểm tra danh mục/ảnh/quy cách qua revision CAS; API công khai chỉ trả DTO an toàn và ảnh còn được sản phẩm published tham chiếu. Grid Mantine phân trang BE, chi tiết SSR văn bản, Carousel desktop/mobile và lựa chọn quy cách rõ ràng; xem ADR0004/0006 và bằng chứng trong ticket.
+
 ## Fog
 
-- Ticket07 sẽ bổ sung công khai sản phẩm và chỉ phục vụ ảnh ẩn danh cho tham chiếu thuộc sản phẩm published; ticket04/05/06 vẫn giữ API admin riêng tư.
+- Ticket08 mở rộng tìm kiếm/bộ lọc/sắp xếp trên các public query/DTO và grid của ticket07; ticket09 nối lựa chọn quy cách rõ ràng vào giỏ hàng.
 - Ticket14 phụ trách review/regression và nghiệm thu toàn bộ sản phẩm tích hợp.
