@@ -1,10 +1,14 @@
+import { createAdminAuth, type AuthOptions } from "./auth/http.js";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import cors from "cors";
 import type { Db } from "mongodb";
 import { settingsRepository } from "./settings/repository.js";
 import { settingsService } from "./settings/service.js";
-export function createApp(database: Db, options: { webOrigin: string }) {
+export function createApp(
+  database: Db,
+  options: { webOrigin: string } & Partial<Omit<AuthOptions, "webOrigin">>,
+) {
   const app = express();
   app.disable("x-powered-by");
   app.set("query parser", "simple");
@@ -17,6 +21,10 @@ export function createApp(database: Db, options: { webOrigin: string }) {
       allowedHeaders: ["Content-Type", "X-CSRF-Token"],
     }),
   );
+  app.use("/api/admin", (_request, response, next) => {
+    response.set("Cache-Control", "no-store");
+    next();
+  });
   app.use(express.json({ limit: "64kb" }));
   const settings = settingsService(settingsRepository(database));
   app.get("/api/health", async (_request, response) => {
@@ -27,24 +35,30 @@ export function createApp(database: Db, options: { webOrigin: string }) {
     response.set("Cache-Control", "no-store");
     const shop = await settings.getPublic();
     if (!shop) {
-      response
-        .status(503)
-        .json({
-          error: {
-            code: "SETTINGS_UNAVAILABLE",
-            message: "Chưa thể tải thông tin cửa hàng.",
-          },
-        });
+      response.status(503).json({
+        error: {
+          code: "SETTINGS_UNAVAILABLE",
+          message: "Chưa thể tải thông tin cửa hàng.",
+        },
+      });
       return;
     }
     response.json(shop);
   });
+  const auth = createAdminAuth(database, {
+    webOrigin: options.webOrigin,
+    sessionSecret: options.sessionSecret ?? process.env.SESSION_SECRET ?? "",
+    cookieSecure: options.cookieSecure ?? process.env.COOKIE_SECURE === "true",
+    ...(options.now ? { now: options.now } : {}),
+  });
+  app.post("/api/admin/login", auth.login);
+  app.use("/api/admin", auth.requireAdmin);
+  app.get("/api/admin/session", auth.session);
+  app.post("/api/admin/logout", auth.logout);
   app.use((_request, response) => {
-    response
-      .status(404)
-      .json({
-        error: { code: "NOT_FOUND", message: "Không tìm thấy nội dung." },
-      });
+    response.status(404).json({
+      error: { code: "NOT_FOUND", message: "Không tìm thấy nội dung." },
+    });
   });
   const errorHandler: ErrorRequestHandler = (
     error,
@@ -54,17 +68,23 @@ export function createApp(database: Db, options: { webOrigin: string }) {
   ) => {
     const badJson =
       error instanceof SyntaxError && "status" in error && error.status === 400;
-    response
-      .status(badJson ? 400 : 500)
-      .json({
-        error: {
-          code: badJson ? "INVALID_JSON" : "INTERNAL_ERROR",
-          message: badJson
+    const tooLarge =
+      error && typeof error === "object" && error.type === "entity.too.large";
+    response.status(tooLarge ? 413 : badJson ? 400 : 500).json({
+      error: {
+        code: tooLarge
+          ? "PAYLOAD_TOO_LARGE"
+          : badJson
+            ? "INVALID_JSON"
+            : "INTERNAL_ERROR",
+        message: tooLarge
+          ? "Dữ liệu gửi lên quá lớn."
+          : badJson
             ? "Dữ liệu không hợp lệ."
             : "Có lỗi xảy ra. Vui lòng thử lại.",
-        },
-      });
-    if (!badJson)
+      },
+    });
+    if (!badJson && !tooLarge)
       console.error(
         JSON.stringify({ event: "request_failed", code: "INTERNAL_ERROR" }),
       );

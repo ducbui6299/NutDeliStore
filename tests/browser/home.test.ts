@@ -71,7 +71,7 @@ test("missing settings give safe Vietnamese feedback and allow a retry", async (
     .collection<{ _id: string; [key: string]: unknown }>("settings")
     .deleteOne({ _id: "shop" });
   await page.goto("/");
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Chưa thể tải thông tin cửa hàng",
   );
   await expect(page.getByRole("link", { name: "Thử lại" })).toBeVisible();

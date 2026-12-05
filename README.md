@@ -1,6 +1,6 @@
 # NutDeli
 
-Vietnamese shop foundation: Next.js App Router → Express REST API → authenticated local MongoDB replica set. Ticket 01 delivers the database-backed homepage; catalog, admin access and checkout follow in the dependency-ordered tickets under .scratch/shop-mvp/issues/.
+Vietnamese shop foundation: Next.js App Router → Express REST API → authenticated local MongoDB replica set. Tickets 01–02 deliver the database-backed homepage and secure admin access; catalog and checkout follow in the dependency-ordered tickets under .scratch/shop-mvp/issues/.
 
 ## Windows prerequisites and setup
 
@@ -21,7 +21,7 @@ Persistent database files, the replica-set keyfile and private owner credentials
 
 The first setup creates ignored .env, .env.test and apps/web/.env.local files with random private credentials. Repeating setup preserves both data and existing environment files; another worktree can run setup to create its missing environment files using the same isolated project instance. The application has readWrite permission only on nutdeli; its test identity has readWrite only on its designated test database. The owner identity is used exclusively by local setup/stop/test-provisioning commands. db:verify checks authentication, denied anonymous/cross-database access, and real transaction commit/rollback.
 
-seed:settings inserts the initial shop configuration only if absent. It never resets an existing shop name, shipping fee, orders or other data. There are no reusable default admin credentials. Admin setup/password reset and catalog/demo seed commands belong to later tickets.
+seed:settings inserts the initial shop configuration only if absent. It never resets an existing shop name, shipping fee, orders or other data. There are no reusable default admin credentials. Use the private admin provisioning command below. Password changes/reset and catalog/demo seed commands belong to later tickets.
 
 ## Environment
 
@@ -33,13 +33,13 @@ The committed .env.example files contain placeholders only. Never expose databas
 | MONGODB_DB       | Isolated database named nutdeli or nutdeli_*                                          |
 | API_PORT         | Loopback Express port; local application default 4000                                 |
 | WEB_ORIGIN       | Exact trusted frontend origin; default http://127.0.0.1:3000                          |
-| SESSION_SECRET   | Random private value of at least 32 characters, reserved for admin sessions           |
+| SESSION_SECRET   | Random private value of at least 32 characters; keys opaque session/rate-limit hashes |
 | COOKIE_SECURE    | true under HTTPS; false allowed only with a loopback frontend origin                  |
 | UPLOAD_DIR       | Absolute persistent media directory outside build output                              |
 | API_INTERNAL_URL | In apps/web/.env.local: loopback API origin; server-only, also used by the /api proxy |
 | TEST_WEB_PORT    | Optional .env.test browser frontend port, default 3001                                |
 
-The HTTP/cookie exception supports this local milestone only. Public access requires HTTPS, secure cookies and deployment-specific checks. CORS is restricted to WEB_ORIGIN; it does not authorize admin operations. Session/CSRF/authorization middleware is added by ticket 02.
+The HTTP/cookie exception supports this local milestone only. Public access requires HTTPS, secure cookies and deployment-specific checks. CORS is restricted to WEB_ORIGIN; it does not authorize admin operations. Admin requests use the session/CSRF/authorization middleware described below.
 
 ## Run and build
 
@@ -84,7 +84,20 @@ npm.cmd run test:browser
 npm.cmd run test:production
 ```
 
-The last command expects both production builds, seeded development settings, and free ports 3000/4000. It starts and stops its own built servers, exercises real HTTP and Chrome, checks the /api proxy, SSR branding, Mantine styles and hydration. It does not yet exercise login, checkout or uploads.
+The last command expects both production builds, seeded development settings, and free ports 3000/4000. It starts and stops its own built servers, exercises real HTTP and Chrome, checks the /api proxy, SSR branding, Mantine styles and hydration. Feature-specific HTTP/browser suites also exercise admin login and logout; this foundation smoke does not yet exercise checkout or uploads.
+
+To exercise the same browser scenarios against production builds with an isolated suite, build using that suite's API origin, then enable production mode. For the auth suite:
+
+```powershell
+$env:API_INTERNAL_URL = 'http://127.0.0.1:4002'
+npm.cmd run build
+$env:TEST_PRODUCTION = 'true'
+npm.cmd run test:browser -- tests/browser/auth.test.ts
+Remove-Item Env:TEST_PRODUCTION
+Remove-Item Env:API_INTERNAL_URL
+```
+
+Production mode starts `apps/api/dist/server.js` and `next start`; development mode uses source and `next dev`. Both refuse occupied suite ports and use only the configured suite database.
 
 For parallel feature worktrees, provision a distinct lowercase suite name and pair of ports in each worktree:
 
@@ -94,6 +107,27 @@ npm.cmd run db:test-env -- catalog 4103 3103
 
 This writes that worktree's ignored .env.test, with a separate scoped database/user named nutdeli_test_catalog, test media at canonical .runtime/test-uploads/catalog, API_PORT=4103, TEST_WEB_PORT=3103 and the corresponding WEB_ORIGIN. Test commands and Playwright consume this configuration automatically. Reuse a suite name only for the same feature; separate worktrees must not share a fixture database. Creating a suite changes no development data. Keep local owner state private; tests use only the suite credentials.
 
+## Private admin setup and authentication
+
+Open `/admin/login` after provisioning. There is no public registration route and no reusable default password.
+Create a private UTF-8 JSON file with `username` and `password` fields. Usernames use 3–80 lowercase letters, digits, `.`, `_`, `@`, or `-` (first character alphanumeric); passwords use 12–128 characters. Do not put either a password or session cookie in shell arguments, source files, screenshots, logs or Git. Keep this file under canonical ignored `.runtime/` with private filesystem access.
+
+```powershell
+npm.cmd run admin:provision -- --file D:\DannyStore\.runtime\admin-credentials.json
+```
+
+Provisioning hashes the password with Argon2id (64 MiB, three iterations, parallelism one), creates the sole owner only once and refuses to overwrite an existing owner. It prints no credentials. The local owner has been provisioned using fresh random credentials in the private file above; open that file locally to retrieve them. Other installations must supply their own private file. Demo/settings seed commands never replace this password. Password changes/reset belong to ticket 12.
+
+`POST /api/admin/login` requires the exact configured Origin (or a trusted Referer when Origin is absent), JSON Content-Type and `X-CSRF-Token: login`. This custom-header plus trusted-origin protocol prevents login CSRF without creating anonymous sessions. Successful login rotates any presented session, returns `{admin:{username},csrfToken}` and sets an opaque random cookie. `GET /api/admin/session` validates the current Admin and returns the same browser-safe session shape. `POST /api/admin/logout` requires the returned session-bound `X-CSRF-Token` and trusted Origin/Referer, revokes every session for the single owner, and clears the cookie.
+
+MongoDB stores only keyed hashes of session cookie values, with Admin identity, captured `authVersion`, random CSRF token and timestamps. Every protected request enforces 30-minute idle and eight-hour absolute expiry and checks the current Admin version; Mongo TTL indexes only clean up expired rows. Session touches update existing rows only, so concurrent requests cannot recreate a logged-out session. Logout increments `authVersion` before deleting sessions; a late login retains the version of the password it verified and cannot bypass revocation. Password reset/change implementations must increment that same version atomically with the new hash.
+
+The host-only `nutdeli_admin_<database>` cookie has Path `/`, HttpOnly and SameSite=Lax; HTTPS requires Secure. HTTP cookies are allowed only with an HTTP loopback frontend origin. Database-specific names keep development and isolated test cookies separate despite cookies having no port isolation. All `/api/admin/*` responses use `Cache-Control: no-store`, including errors. CORS permits only the configured frontend origin with credentials; authorization still runs on the API. Forwarding headers are untrusted: the local API intentionally does not enable Express `trust proxy`.
+
+Login limits are persistent atomic MongoDB counters in fixed 15-minute windows: five failed attempts per normalized account/IP pair, and 30 aggregate attempts per actual connection IP across all usernames. The next attempt receives HTTP429 and Retry-After900. Successful logins release their account reservation but still count toward the aggregate IP cap. Failures use the same response for unknown usernames and wrong passwords; absent accounts still perform Argon2 verification. Audit output contains event names only, never submitted identities, passwords, cookies, session/CSRF values or request bodies.
+
+For subsequent admin features, mount business routes after `app.use("/api/admin", auth.requireAdmin)` and before the final404 handler in `apps/api/src/app.ts`. The middleware authenticates and checks CSRF for mutations before route-specific parsing (including future multipart upload parsing). `response.locals.admin` exposes trusted `{id,username,authVersion}`. Protected frontend routes belong under `app/admin/(protected)/`; the SSR layout checks the real API and provides `useAdminSession()` from `app/admin/admin-frame.tsx` for mutation headers. Sensitive data must still be authorized by the API. Avoid background polling that would keep idle sessions alive.
+
 ## A request from UI to database
 
 1. The browser requests /. The async Server Component in apps/web/app/page.tsx calls getPublicSettings in apps/web/lib/settings.ts with no cache and a five-second timeout.
@@ -101,7 +135,7 @@ This writes that worktree's ignored .env.test, with a separate scoped database/u
 3. apps/api/src/app.ts handles HTTP, settings/service.ts selects public shop data, and settings/repository.ts queries the shop settings document with the official MongoDB driver.
 4. Express returns only shopName, logoUrl and shippingFee. Next renders the returned name in the initial HTML; Mantine hydrates with the shared green/cream theme. Database/API failures return safe feedback without a stack trace.
 
-Keep HTTP handling, domain/application services and database access separate within apps/api/src/<domain>/. Shared browser-safe DTOs live in packages/contracts; private configuration and secrets stay in the API. Existing app construction is createApp(database, {webOrigin}); ticket 02 can extend these options for session/auth configuration. MongoDB transactions use the connected MongoClient supplied by database.ts.
+Keep HTTP handling, domain/application services and database access separate within apps/api/src/<domain>/. Shared browser-safe DTOs live in packages/contracts; private configuration and secrets stay in the API. App construction is createApp(database, {webOrigin, sessionSecret, cookieSecure}); createAdminAuth supplies shared authentication/CSRF middleware for admin routes. MongoDB transactions use the connected MongoClient supplied by database.ts.
 
 ## UI and HTTP contracts for subsequent tickets
 
