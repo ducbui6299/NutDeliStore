@@ -133,7 +133,9 @@ test("Product drafts retain multiline plain text, valid Category and identity wh
   assert.equal(reloaded.status, "hidden");
   assert.equal(reloaded.categoryId, category.id);
   assert.equal(reloaded.description, input.description + "\nKhông thêm đường");
-  assert.equal((await fetch(origin + "/api/products")).status, 404);
+  const publicList = await fetch(origin + "/api/products");
+  assert.equal(publicList.status, 200);
+  assert.deepEqual((await publicList.json()).items, []);
   assert.equal(
     (await fetch(origin + "/api/products/" + created.id)).status,
     404,

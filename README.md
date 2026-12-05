@@ -202,3 +202,13 @@ Gallery uploads use `POST /api/admin/products/:id/gallery` with multipart `revis
 Keep absolute `UPLOAD_DIR` at canonical `.runtime/uploads/` (or the helper-created suite media directory), outside worktrees, build output and webroot. Rebuilds and API restarts preserve these files and MongoDB references. Back up database and media together. Handled processing/CAS failures remove staged files; removed references commit before unlink. An abrupt system failure can leave an unreferenced file because files and MongoDB cannot commit atomically. Never delete runtime media to fix a build. See [controlled media ADR](docs/adr/0006-controlled-product-media.md) for ticket07 publication and ticket13 logo extension points.
 
 Targeted checks: `node --import tsx --env-file=.env.test --test --test-concurrency=1 tests/api/gallery.test.ts` and `npm.cmd run test:browser -- tests/browser/gallery.test.ts`.
+
+## Published storefront
+
+In an existing Product editor, finish the gallery and sale options, then choose **Công khai sản phẩm**. The API requires an existing Category, one to five gallery images with a member thumbnail, and an active valid sale option. A zero-stock active option remains a valid published option and contributes to the from-price while displaying **Hết hàng**. Hiding a Product removes it from public lists, direct detail URLs and image retrieval. Published Products reject removal of their final image or deactivation of their last active option; racing edits use the shared Product revision and ask the admin to reload.
+
+The homepage renders published Products using bounded server pages (default24, maximum100) with numbered URL navigation and safe loading/empty/error feedback. Opening a Product shows its multiline plain-text description, ordered Mantine Carousel gallery and offered sale options. Choose an available option explicitly; **Cập nhật tình trạng** refreshes availability and clears a selected option that is no longer offered. Mobile supports touch swiping and desktop has image-selection controls.
+
+Public routes are GET /api/products?page=1&limit=24, GET /api/products/:id and GET /api/products/:id/gallery/:imageId. Public DTOs include no internal inventory or management fields. Publication is protected POST /api/admin/products/:id/publish with {revision}. The UI action passes through the same-origin proxy to catalog/http.ts, catalogService validates the current Product, and catalogRepository commits the guarded status transition in MongoDB. Gallery retrieval separately checks current visibility and ownership before serving persistent media.
+
+Targeted checks use tests/api/storefront.test.ts and tests/browser/storefront.test.ts with an isolated storefront suite (API4007/web3007). Run API and browser suites sequentially.

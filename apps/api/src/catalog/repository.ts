@@ -31,13 +31,13 @@ export interface ProductDocument {
   variants: VariantDocument[];
   priceFrom: number | null;
   categoryId: string;
-  status: "draft" | "hidden";
+  status: "draft" | "hidden" | "published";
   createdAt: Date;
   updatedAt: Date;
 }
 export interface ProductListQuery extends ListQuery {
   categoryId?: string;
-  status?: "draft" | "hidden";
+  status?: "draft" | "hidden" | "published";
   sort: "newest" | "name-asc" | "name-desc";
 }
 export type ProductInput = Pick<
@@ -58,6 +58,7 @@ export function catalogRepository(database: Db) {
     indexes ??= Promise.all([
       categories.createIndex({ name: 1, _id: 1 }),
       products.createIndex({ createdAt: -1, _id: -1 }),
+      products.createIndex({ status: 1, createdAt: -1, _id: -1 }),
       products.createIndex({ name: 1, _id: 1 }),
       products.createIndex({
         status: 1,
@@ -73,6 +74,49 @@ export function catalogRepository(database: Db) {
   }
 
   return {
+    async listPublicProducts(query: ListQuery) {
+      await ensureIndexes();
+      const filter = { status: "published" as const };
+      const [items, total] = await Promise.all([
+        products
+          .find(filter, {
+            projection: {
+              _id: 1,
+              name: 1,
+              categoryId: 1,
+              priceFrom: 1,
+              gallery: {
+                $filter: {
+                  input: "$gallery",
+                  as: "image",
+                  cond: { $eq: ["$$image.id", "$thumbnailId"] },
+                },
+              },
+              thumbnailId: 1,
+            },
+          })
+          .sort({ createdAt: -1, _id: -1 })
+          .skip(query.skip)
+          .limit(query.limit)
+          .toArray(),
+        products.countDocuments(filter),
+      ]);
+      return { items, total };
+    },
+    publish: (id: string, revision: number, priceFrom: number) =>
+      products.findOneAndUpdate(
+        {
+          _id: new ObjectId(id),
+          ...(revision === 0
+            ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] }
+            : { revision }),
+        },
+        {
+          $set: { status: "published", priceFrom, updatedAt: new Date() },
+          $inc: { revision: 1 },
+        },
+        { returnDocument: "after" },
+      ),
     async listProducts(query: ProductListQuery) {
       await ensureIndexes();
       const filter = {

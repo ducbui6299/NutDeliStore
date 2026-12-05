@@ -17,3 +17,9 @@ Publishing must validate the final gallery (one to five, thumbnail is a member) 
 Evidence: tests/api/gallery.test.ts observes real HTTP/MongoDB/media behavior, including concurrent uploads, thumbnail/removal races, variant/gallery races, invalid images and restart persistence. tests/browser/gallery.test.ts uses real Chrome/API for previews, radio choice, reorder/removal, reload, pending state, safe errors and conflict recovery on desktop/mobile.
 
 Implementation references: [Sharp constructor](https://sharp.pixelplumbing.com/api-constructor/), [metadata versus decoding](https://sharp.pixelplumbing.com/api-input/), [output metadata defaults](https://sharp.pixelplumbing.com/api-output/), [Multer limits](https://expressjs.com/en/resources/middleware/multer/). These explain the chosen controls; passing behavior evidence is recorded in the ticket.
+
+## Public retrieval implemented by ticket 07
+
+GET /api/products/:id/gallery/:imageId resolves the owning Product on every request and serves an image only when the Product is currently published and still references that immutable image ID. It returns no-store, inline WebP and nosniff headers; hidden/draft Products and removed/foreign image references return404. Anonymous requests still cannot use the admin retrieval route. Public URLs remain relative to the same-origin Next API proxy.
+
+Publication validates one to five distinct images and exactly one thumbnail member, then shares the gallery/variant revision CAS. The published final-image guard is exercised through actual HTTP publication/removal races and concurrent edits to a two-image published gallery. Reference removal commits before unlink, so a formerly public URL stops resolving immediately through the current-reference check. Persistence and abrupt-process orphan limitations above remain applicable.

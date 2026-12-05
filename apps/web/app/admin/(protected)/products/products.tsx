@@ -168,7 +168,13 @@ export function Products() {
         <td className={styles.name} title={item.name}>
           {item.name}
         </td>
-        <td>{item.status === "hidden" ? "Đã ẩn" : "Nháp"}</td>
+        <td>
+          {item.status === "published"
+            ? "Công khai"
+            : item.status === "hidden"
+              ? "Đã ẩn"
+              : "Nháp"}
+        </td>
         <td>
           <Group gap="xs" wrap="wrap">
             <Button
@@ -262,6 +268,7 @@ export function Products() {
               data={[
                 { value: "", label: "Tất cả" },
                 { value: "draft", label: "Nháp" },
+                { value: "published", label: "Công khai" },
                 { value: "hidden", label: "Đã ẩn" },
               ]}
             />
