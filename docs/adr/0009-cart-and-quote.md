@@ -1,10 +1,10 @@
-﻿# Guest cart and authoritative quotes
+# Guest cart and authoritative quotes
 
 Ticket 09 adds a browser guest Cart and a read-only quote application service. Cart selection never reserves or deducts inventory. Checkout belongs to ticket 10.
 
 ## Public boundary and limits
 
-POST `/api/cart/quote` accepts only `{lines: [{productId, variantId, quantity}]}`. Product IDs are lowercase 24-character ObjectId strings and variant IDs are lowercase 32-character identities. The cart has 1–50 distinct variants; quantity is a numeric safe integer from 1 through 1,000. Unknown keys, supplied prices/totals, repeated variants, malformed IDs and invalid quantities return HTTP400. Catalog unit prices and the current flat fee are integer VND from zero through 1,000,000,000. Every multiplication, subtotal and final sum must be a safe integer; the bounded cart cannot exceed 50,000,000,000,000 VND before shipping.
+POST `/api/cart/quote` accepts only `{lines: [{productId, variantId, quantity}]}`. Product IDs are lowercase 24-character ObjectId strings and variant IDs are lowercase 24- or 32-character stable identities (24-character ObjectIds are produced by the existing admin catalog; ticket10 repaired the earlier 32-only integration mismatch without changing identities). The cart has 1–50 distinct variants; quantity is a numeric safe integer from 1 through 1,000. Unknown keys, supplied prices/totals, repeated variants, malformed IDs and invalid quantities return HTTP400. Catalog unit prices and the current flat fee are integer VND from zero through 1,000,000,000. Every multiplication, subtotal and final sum must be a safe integer; the bounded cart cannot exceed 50,000,000,000,000 VND before shipping.
 
 The quote repository reads only the selected published Products, bounded to 50, with a positive projection. The service rechecks active variants and sufficient in-stock balance and calls settingsService.getPublic() for the current fee/name. A missing Product, hidden/inactive variant or insufficient inventory produces HTTP409 with `issues` keyed by productId/variantId and actionable Vietnamese messages. Missing settings returns HTTP503 instead of assuming a fee. No writes occur. The public DTO never contains numeric stock, private inventory, revisions, authentication or session data.
 

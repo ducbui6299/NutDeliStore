@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -156,6 +156,7 @@ export function CartContent() {
           {current?.quote ? (
             <Stack gap="xs" role="status">
               <Text>Báo giá đã cập nhật</Text>
+              <Link href="/checkout">Tiến hành đặt hàng</Link>
               <Text>Tiền hàng: {money(current.quote.subtotal)}</Text>
               <Text>
                 Phí giao hàng (một lần): {money(current.quote.shippingFee)}

@@ -18,6 +18,14 @@ function identifier(value: unknown): string {
   if (typeof value !== "string" || !/^[a-f0-9]{24}$/.test(value)) invalid();
   return value;
 }
+function variantIdentifier(value: unknown): string {
+  if (
+    typeof value !== "string" ||
+    !/^(?:[a-f0-9]{24}|[a-f0-9]{32})$/.test(value)
+  )
+    invalid();
+  return value;
+}
 function keys(value: unknown, allowed: string[]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) invalid();
   const object = value as Record<string, unknown>;
@@ -213,7 +221,7 @@ export function catalogRouter(service: ReturnType<typeof catalogService>) {
           identifier(request.params.id),
           revision,
           input,
-          identifier(request.params.variantId),
+          variantIdentifier(request.params.variantId),
         ),
       );
     }),
