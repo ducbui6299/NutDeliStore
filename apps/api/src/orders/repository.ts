@@ -34,8 +34,56 @@ export function orderRepository(database: Db) {
         });
       await indexes;
     },
+    async listAdmin(query: { page: number; limit: number; skip: number }) {
+      const [result] = await orders
+        .aggregate<{
+          items: {
+            _id: ObjectId;
+            code: string;
+            createdAt: Date;
+            recipientName: string;
+            grandTotal: number;
+            status: OrderDocument["status"];
+          }[];
+          count: { total: number }[];
+        }>([
+          { $sort: { createdAt: -1, _id: -1 } },
+          {
+            $facet: {
+              items: [
+                { $skip: query.skip },
+                { $limit: query.limit },
+                {
+                  $project: {
+                    _id: 1,
+                    code: 1,
+                    createdAt: 1,
+                    recipientName: "$recipient.name",
+                    grandTotal: 1,
+                    status: 1,
+                  },
+                },
+              ],
+              count: [{ $count: "total" }],
+            },
+          },
+        ])
+        .toArray();
+      return { items: result!.items, total: result!.count[0]?.total ?? 0 };
+    },
     findAttempt: (attemptKey: string, session?: ClientSession) =>
       orders.findOne({ attemptKey }, session ? { session } : {}),
+    findId: (id: string) => orders.findOne({ _id: new ObjectId(id) }),
+    advance: (
+      id: string,
+      expectedStatus: OrderDocument["status"],
+      status: OrderDocument["status"],
+    ) =>
+      orders.findOneAndUpdate(
+        { _id: new ObjectId(id), status: expectedStatus },
+        { $set: { status, updatedAt: new Date() } },
+        { returnDocument: "after" },
+      ),
     findCode: (code: string) => orders.findOne({ code }),
     async transaction<T>(work: (session: ClientSession) => Promise<T>) {
       const session = database.client.startSession();

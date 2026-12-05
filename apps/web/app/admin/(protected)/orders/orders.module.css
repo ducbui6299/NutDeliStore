@@ -1,0 +1,36 @@
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--mantine-font-size-sm);
+}
+.table th,
+.table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--mantine-color-gray-3);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.table th {
+  background: var(--mantine-color-body);
+}
+.table th:first-child {
+  width: 40%;
+}
+.table th:nth-child(2) {
+  width: 30%;
+}
+.table th:nth-child(3) {
+  width: 30%;
+}
+.results {
+  min-width: 0;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+.results:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 3px;
+}

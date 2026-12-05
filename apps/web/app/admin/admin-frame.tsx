@@ -91,6 +91,9 @@ export function AdminFrame({
                 <Anchor component={Link} href="/admin/categories">
                   Danh mục
                 </Anchor>
+                <Anchor component={Link} href="/admin/orders">
+                  Đơn hàng
+                </Anchor>
                 <Anchor component={Link} href="/admin/settings">
                   Cấu hình cửa hàng
                 </Anchor>

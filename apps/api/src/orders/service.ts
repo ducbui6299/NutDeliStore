@@ -82,9 +82,21 @@ function receipt(order: OrderDocument): OrderReceipt {
     status: order.status,
     paymentMethod: order.paymentMethod,
     recipient: order.recipient,
-    lines: order.lines.map(
-      ({ stockTrackedQuantity: _tracked, ...line }) => line,
-    ),
+    lines: order.lines.map((line) => ({
+      productId: line.productId,
+      variantId: line.variantId,
+      quantity: line.quantity,
+      productName: line.productName,
+      variantLabel: line.variantLabel,
+      unitPrice: line.unitPrice,
+      lineTotal: line.lineTotal,
+      ...(line.mode === "pre-order"
+        ? {
+            mode: "pre-order" as const,
+            preparationEstimate: line.preparationEstimate,
+          }
+        : { mode: "in-stock" as const }),
+    })),
     shopName: order.shopName,
     subtotal: order.subtotal,
     shippingFee: order.shippingFee,
@@ -98,6 +110,56 @@ export function orderService(
   quotes: ReturnType<typeof quoteService>,
 ) {
   return {
+    async getAdmin(id: string) {
+      const order = await repository.findId(id);
+      if (!order)
+        throw new OrderError(
+          404,
+          "ORDER_NOT_FOUND",
+          "Không tìm thấy đơn hàng.",
+        );
+      return { ...receipt(order), id: order._id.toHexString() };
+    },
+    async advance(id: string, expectedStatus: string, status: string) {
+      const next: Record<string, string> = {
+        pending: "confirmed",
+        confirmed: "shipping",
+        shipping: "completed",
+      };
+      if (next[expectedStatus] !== status)
+        throw new OrderError(
+          409,
+          "ORDER_STATE_CONFLICT",
+          "Chỉ có thể chuyển sang bước tiếp theo. Vui lòng tải lại đơn hàng.",
+        );
+      const order = await repository.advance(
+        id,
+        expectedStatus as OrderDocument["status"],
+        status as OrderDocument["status"],
+      );
+      if (!order)
+        throw new OrderError(
+          409,
+          "ORDER_STATE_CONFLICT",
+          "Trạng thái đã thay đổi. Vui lòng tải lại đơn hàng.",
+        );
+      return { ...receipt(order), id: order._id.toHexString() };
+    },
+    async listAdmin(query: { page: number; limit: number; skip: number }) {
+      await repository.ensureIndexes();
+      const result = await repository.listAdmin(query);
+      return {
+        items: result.items.map(({ _id, createdAt, ...item }) => ({
+          ...item,
+          id: _id.toHexString(),
+          createdAt: createdAt.toISOString(),
+        })),
+        page: query.page,
+        limit: query.limit,
+        total: result.total,
+        totalPages: Math.ceil(result.total / query.limit),
+      };
+    },
     async create(input: unknown) {
       const body = parse(input);
       const requestDigest = hash(
