@@ -11,10 +11,22 @@ export interface ListQuery {
   skip: number;
   q: string;
 }
+export interface VariantDocument {
+  id: string;
+  label: string;
+  price: number;
+  active: boolean;
+  mode: "in-stock" | "pre-order";
+  inventoryBalance: number;
+  preparationEstimate?: string;
+}
 export interface ProductDocument {
   _id: ObjectId;
   name: string;
   description: string;
+  revision: number;
+  variants: VariantDocument[];
+  priceFrom: number | null;
   categoryId: string;
   status: "draft" | "hidden";
   createdAt: Date;
@@ -99,6 +111,9 @@ export function catalogRepository(database: Db) {
         _id: new ObjectId(),
         ...input,
         status: "draft",
+        revision: 0,
+        variants: [],
+        priceFrom: null,
         createdAt: now,
         updatedAt: now,
       };
@@ -108,7 +123,26 @@ export function catalogRepository(database: Db) {
     updateProduct: (id: string, patch: ProductPatch) =>
       products.findOneAndUpdate(
         { _id: new ObjectId(id) },
-        { $set: { ...patch, updatedAt: new Date() } },
+        { $set: { ...patch, updatedAt: new Date() }, $inc: { revision: 1 } },
+        { returnDocument: "after" },
+      ),
+    updateVariants: (
+      id: string,
+      revision: number,
+      variants: VariantDocument[],
+      priceFrom: number | null,
+    ) =>
+      products.findOneAndUpdate(
+        {
+          _id: new ObjectId(id),
+          ...(revision === 0
+            ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] }
+            : { revision }),
+        },
+        {
+          $set: { variants, priceFrom, updatedAt: new Date() },
+          $inc: { revision: 1 },
+        },
         { returnDocument: "after" },
       ),
     async listCategories(query: ListQuery) {

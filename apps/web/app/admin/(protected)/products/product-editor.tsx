@@ -6,6 +6,7 @@ import type { AdminProduct } from "@nutdeli/contracts";
 import { useAdminSession } from "../../admin-frame";
 import { CategoryPicker } from "../../catalog/category-picker";
 import { catalogRequest, mutationHeaders } from "../../catalog/client";
+import { VariantEditor } from "./variant-editor";
 export function ProductEditor({
   item,
   onSaved,
@@ -14,6 +15,7 @@ export function ProductEditor({
   onSaved: () => void;
 }) {
   const session = useAdminSession();
+  const [product, setProduct] = useState(item);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const form = useForm({
@@ -33,72 +35,75 @@ export function ProductEditor({
     },
   });
   return (
-    <form
-      noValidate
-      onSubmit={form.onSubmit(async (values) => {
-        if (pending) return;
-        setPending(true);
-        setError("");
-        try {
-          await catalogRequest("/products" + (item ? "/" + item.id : ""), {
-            method: item ? "PATCH" : "POST",
-            headers: mutationHeaders(session.csrfToken),
-            body: JSON.stringify(values),
-          });
-          onSaved();
-        } catch (error) {
-          setError(
-            error instanceof Error ? error.message : "Chưa thể lưu sản phẩm.",
-          );
-        } finally {
-          setPending(false);
-        }
-      })}
-    >
-      <Stack>
-        <Text size="sm" c="dimmed">
-          Sản phẩm mới được lưu nháp. Bổ sung quy cách và ảnh trước khi công
-          khai ở bước sau.
-        </Text>
-        <TextInput
-          label="Tên sản phẩm"
-          withAsterisk
-          disabled={pending}
-          {...form.getInputProps("name")}
-          data-autofocus
-        />
-        <Textarea
-          label="Mô tả sản phẩm"
-          description="Văn bản nhiều dòng: thành phần, khối lượng, bảo quản và thông tin liên quan."
-          minRows={5}
-          autosize
-          maxRows={12}
-          disabled={pending}
-          {...form.getInputProps("description")}
-        />
-        <fieldset
-          disabled={pending}
-          style={{ border: 0, padding: 0, margin: 0 }}
-        >
-          <CategoryPicker
-            value={form.values.categoryId}
-            onChange={(value) => form.setFieldValue("categoryId", value)}
-            error={
-              typeof form.errors.categoryId === "string"
-                ? form.errors.categoryId
-                : undefined
-            }
+    <Stack>
+      <form
+        noValidate
+        onSubmit={form.onSubmit(async (values) => {
+          if (pending) return;
+          setPending(true);
+          setError("");
+          try {
+            await catalogRequest("/products" + (item ? "/" + item.id : ""), {
+              method: item ? "PATCH" : "POST",
+              headers: mutationHeaders(session.csrfToken),
+              body: JSON.stringify(values),
+            });
+            onSaved();
+          } catch (error) {
+            setError(
+              error instanceof Error ? error.message : "Chưa thể lưu sản phẩm.",
+            );
+          } finally {
+            setPending(false);
+          }
+        })}
+      >
+        <Stack>
+          <Text size="sm" c="dimmed">
+            Sản phẩm mới được lưu nháp. Bổ sung quy cách và ảnh trước khi công
+            khai ở bước sau.
+          </Text>
+          <TextInput
+            label="Tên sản phẩm"
+            withAsterisk
+            disabled={pending}
+            {...form.getInputProps("name")}
+            data-autofocus
           />
-        </fieldset>
-        {error && (
-          <Alert role="alert" color="red">
-            {error}
-          </Alert>
-        )}
-        <Button type="submit" loading={pending}>
-          Lưu sản phẩm
-        </Button>
-      </Stack>
-    </form>
+          <Textarea
+            label="Mô tả sản phẩm"
+            description="Văn bản nhiều dòng: thành phần, khối lượng, bảo quản và thông tin liên quan."
+            minRows={5}
+            autosize
+            maxRows={12}
+            disabled={pending}
+            {...form.getInputProps("description")}
+          />
+          <fieldset
+            disabled={pending}
+            style={{ border: 0, padding: 0, margin: 0 }}
+          >
+            <CategoryPicker
+              value={form.values.categoryId}
+              onChange={(value) => form.setFieldValue("categoryId", value)}
+              error={
+                typeof form.errors.categoryId === "string"
+                  ? form.errors.categoryId
+                  : undefined
+              }
+            />
+          </fieldset>
+          {error && (
+            <Alert role="alert" color="red">
+              {error}
+            </Alert>
+          )}
+          <Button type="submit" loading={pending}>
+            Lưu sản phẩm
+          </Button>
+        </Stack>
+      </form>
+      {product && <VariantEditor product={product} onChanged={setProduct} />}
+    </Stack>
   );
 }
