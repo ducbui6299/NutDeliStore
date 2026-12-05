@@ -1,10 +1,12 @@
 # NutDeli MVP
 
-Status: ready-for-agent
+Status: claimed — tickets01–13 resolved; integrated verification executed; formal review/final delivery pending
 
 The owner confirmed the interview, security requirements and test boundaries.
-This spec describes the agreed first delivery milestone. Implementation and
-test execution have not started.
+This spec describes the agreed first delivery milestone. Tickets 01–13 are implemented.
+Integrated ticket14 API/production browser/build/restart/seed verification has executed;
+independent review and final normal-port production delivery remain pending.
+See [executed handover evidence](../../docs/handover.md).
 
 ## Problem Statement
 
@@ -348,11 +350,11 @@ The owner explicitly approved these three public boundaries. Reuse them
 during implementation; do not add a new test boundary without a concrete
 need. There is no existing application or test suite to use as prior art.
 
-| Boundary | Covers | Does not establish |
-| --- | --- | --- |
-| HTTP API with a dedicated real MongoDB test database and temporary media | Input validation, quotes, Orders, transactions, concurrent stock, deduplication, valid transitions, admin authorization, sessions, CSRF and uploads | Visual behavior, touch usability or hosting configuration |
-| Browser against the real frontend and API | Guest/admin journeys, Cart persistence, gallery navigation, visible feedback and desktop/mobile usability | Every device/browser combination or a comprehensive security audit |
-| Local production-build smoke run with persistent data | Both builds start, real DB connects, login and an Order flow work, media/data survive rebuild/restart | Public HTTPS hosting, carrier operation or real COD collection |
+| Boundary                                                                 | Covers                                                                                                                                              | Does not establish                                                 |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| HTTP API with a dedicated real MongoDB test database and temporary media | Input validation, quotes, Orders, transactions, concurrent stock, deduplication, valid transitions, admin authorization, sessions, CSRF and uploads | Visual behavior, touch usability or hosting configuration          |
+| Browser against the real frontend and API                                | Guest/admin journeys, Cart persistence, gallery navigation, visible feedback and desktop/mobile usability                                           | Every device/browser combination or a comprehensive security audit |
+| Local production-build smoke run with persistent data                    | Both builds start, real DB connects, login and an Order flow work, media/data survive rebuild/restart                                               | Public HTTPS hosting, carrier operation or real COD collection     |
 
 Tests assert observable behavior through those interfaces, using fixed
 expected amounts/scenarios derived from this spec. Avoid private-function

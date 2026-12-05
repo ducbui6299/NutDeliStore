@@ -1,6 +1,6 @@
 # NutDeli MVP: approved acceptance requirements
 
-Status: approved as requirements. Implementation and test execution are pending.
+Status: approved requirements; implementation verification executed (85/85 API, 82/82 production desktop/mobile browser plus restart/seed checks). Independent final review and normal-port delivery remain pending; see [executed evidence and coverage matrix](../../docs/handover.md).
 The owner confirmed the final interview and test boundaries. This document
 defines required behavior; unchecked cases are not completed tests.
 Confirmed scope is recorded in `spec.md` and `discovery.md`; domain terms are in the root
@@ -116,11 +116,11 @@ Confirmed scope is recorded in `spec.md` and `discovery.md`; domain terms are in
 
 ## Approved test boundaries
 
-| Boundary | What it verifies | What it does not establish |
-| --- | --- | --- |
+| Boundary                                                                          | What it verifies                                                                                                                                                                              | What it does not establish                                         |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | HTTP API with a dedicated real MongoDB test database and temporary upload storage | Validation, authentication/authorization, session revocation, CSRF, price calculation, transaction behavior, concurrent stock updates, idempotency, upload restrictions and order transitions | Visual layout, touch interaction, production hosting configuration |
-| Browser flows against the real frontend and API | Guest shopping and checkout, admin operations, rendered feedback, gallery navigation, cart persistence and desktop/mobile layouts | Exhaustive browser/device compatibility or a full security audit |
-| Production-build smoke run with persistent local data | Frontend/API build and startup, real database connectivity, admin login, an order flow and uploaded images surviving rebuild/restart | Public HTTPS deployment, carrier behavior or real COD collection |
+| Browser flows against the real frontend and API                                   | Guest shopping and checkout, admin operations, rendered feedback, gallery navigation, cart persistence and desktop/mobile layouts                                                             | Exhaustive browser/device compatibility or a full security audit   |
+| Production-build smoke run with persistent local data                             | Frontend/API build and startup, real database connectivity, admin login, an order flow and uploaded images surviving rebuild/restart                                                          | Public HTTPS deployment, carrier behavior or real COD collection   |
 
 Use public behavior at these boundaries. Do not add tests of private
 functions merely to mirror implementation. Security verification is scoped
@@ -128,47 +128,47 @@ to the controls and abuse cases above, not a claim of complete protection.
 
 ## Acceptance cases
 
-- [ ] Server paging never returns more than the effective limit or 100
+- [x] Server paging never returns more than the effective limit or 100
       records. Missing limit uses a finite default; invalid limit values
       are rejected and cannot invoke an unbounded database query.
-- [ ] Page 1/limit 20 with 10 matching Products succeeds with 10 items;
+- [x] Page 1/limit 20 with 10 matching Products succeeds with 10 items;
       totals are correct. Zero matches, a short last page and a valid
       page beyond the end have working API and UI empty/short states.
-- [ ] Search/filter/sort are correct across several server pages, including
+- [x] Search/filter/sort are correct across several server pages, including
       equal-sort-value ties; changing criteria resets the page and a stale
       response cannot overwrite the latest result.
-- [ ] Mantine and virtualized admin tables work in the production build
+- [x] Mantine and virtualized admin tables work in the production build
       without hydration/style errors, including larger fixtures and short/
       empty pages, correct row actions and keyboard focus.
-- [ ] Browse/search/filter/sort visible products; display correct variant
+- [x] Browse/search/filter/sort visible products; display correct variant
       options, from-prices, stock availability and pre-order estimates.
-- [ ] Select among up to five gallery images, swipe on mobile and verify
+- [x] Select among up to five gallery images, swipe on mobile and verify
       the admin-selected thumbnail on product lists.
-- [ ] Persist cart contents across reloads, change quantities and calculate
+- [x] Persist cart contents across reloads, change quantities and calculate
       immediate estimates; show backend-confirmed totals at checkout.
-- [ ] Place guest COD orders for in-stock, pre-order and mixed carts;
+- [x] Place guest COD orders for in-stock, pre-order and mixed carts;
       mixed orders have one shipping fee and a complete-delivery promise.
-- [ ] Detect changed prices and require confirmation of the updated quote.
+- [x] Detect changed prices and require confirmation of the updated quote.
       Reject unavailable/hidden options and malformed customer input.
-- [ ] Concurrent buyers cannot oversell the last in-stock units. A failed
+- [x] Concurrent buyers cannot oversell the last in-stock units. A failed
       order transaction leaves neither a partial order nor deducted stock.
-- [ ] Duplicate submissions/retries create one order and one stock change.
-- [ ] Admin updates only valid order transitions. Eligible cancellation
+- [x] Duplicate submissions/retries create one order and one stock change.
+- [x] Admin updates only valid order transitions. Eligible cancellation
       or received returns restore tracked stock exactly once; pre-order
       lines never change numeric stock. Catalog edits preserve old orders.
-- [ ] Anonymous direct admin API calls fail. Missing/invalid CSRF and
+- [x] Anonymous direct admin API calls fail. Missing/invalid CSRF and
       untrusted-origin mutations fail. Revoked/expired sessions fail,
       and excessive login attempts trigger the configured limits.
-- [ ] Reject spoofed, malformed, oversized and excessive image uploads;
+- [x] Reject spoofed, malformed, oversized and excessive image uploads;
       accept valid images and preserve the selected-thumbnail invariant.
-- [ ] Admin can manage categories/products/options, hide referenced
+- [x] Admin can manage categories/products/options, hide referenced
       catalog entries, change password, and change shop name/logo/ship fee.
-- [ ] Desktop/mobile shopping and admin layouts remain usable with
+- [x] Desktop/mobile shopping and admin layouts remain usable with
       loading, empty, error and success states.
-- [ ] Typecheck, appropriate linting and required behavior tests pass;
+- [x] Typecheck, appropriate linting and required behavior tests pass;
       build both applications and run the resulting production build.
-- [ ] Rebuilding/restarting preserves MongoDB data and uploaded images.
-- [ ] README explains setup, environment values, safe seed/reset commands,
+- [x] Rebuilding/restarting preserves MongoDB data and uploaded images.
+- [x] README explains setup, environment values, safe seed/reset commands,
       tests, production build/start and the frontend-to-database request
       flow. Demo data is repeatable and kept separate from real orders.
 
@@ -189,3 +189,7 @@ must be completed and checked before public exposure.
 - [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [OWASP file uploads](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
 - [OWASP NoSQL security](https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html)
+
+## Integration evidence / pending final gate
+
+The checked cases above correspond to the actual ticket14 commands/results and named API/browser scenarios in [docs/handover.md](../../docs/handover.md), executed against isolated acceptance DB/media at API4014/web3014. They are behavior verification, not a claim that independent review is complete. Root separately owns Standards + Spec review against58057d8, fresh findings fixes, final API4000 build/read-only canonical smoke and cleanup. Ticket14 retains its unchecked formal review criterion until those steps execute.

@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 const apiOrigin = process.env.API_INTERNAL_URL;
 if (!apiOrigin || !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(apiOrigin))
   throw new Error("API_INTERNAL_URL must be a configured loopback API origin");
 const config: NextConfig = {
+  turbopack: { root: path.resolve(__dirname, "../..") },
   transpilePackages: ["@nutdeli/contracts"],
   async headers() {
     return ["/checkout", "/orders/:path*"].map((source) => ({
