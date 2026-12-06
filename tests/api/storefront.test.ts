@@ -452,3 +452,147 @@ test("Concurrent edits to two published active variants and gallery images prese
       image.id === detail.gallery[0].id ? 200 : 404,
     );
 });
+
+test("Successful publication, variant and gallery changes emit identity-only audit events; rejected writes emit none", async () => {
+  const lines: string[] = [];
+  const output = console.info;
+  console.info = (...values: unknown[]) => {
+    lines.push(values.join(" "));
+  };
+  try {
+    let p = await ready();
+    const variantId = p.variants[0].id;
+    const input = {
+      label: "Private variant name",
+      price: 32000,
+      active: true,
+      mode: "in-stock",
+      stock: 7,
+    };
+    const changed = await admin(
+      `/products/${p.id}/variants/${variantId}`,
+      "PATCH",
+      { ...input, revision: p.revision },
+    );
+    assert.equal(changed.status, 200);
+    p = await changed.json();
+    const published = await admin(`/products/${p.id}/publish`, "POST", {
+      revision: p.revision,
+    });
+    assert.equal(published.status, 200);
+    p = await published.json();
+    const form = new FormData();
+    form.append("revision", String(p.revision));
+    form.append(
+      "images",
+      new Blob([new Uint8Array(png)], { type: "image/png" }),
+      "private-name.png",
+    );
+    const uploaded = await fetch(
+      origin + `/api/admin/products/${p.id}/gallery`,
+      {
+        method: "POST",
+        headers: {
+          Cookie: cookie,
+          Origin: process.env.WEB_ORIGIN!,
+          "X-CSRF-Token": csrf,
+        },
+        body: form,
+      },
+    );
+    assert.equal(uploaded.status, 201);
+    p = await uploaded.json();
+    const ids = p.gallery.map((image: { id: string }) => image.id).reverse();
+    for (const imageIds of [ids, ids.slice(0, 1)]) {
+      const changedGallery = await admin(`/products/${p.id}/gallery`, "PATCH", {
+        revision: p.revision,
+        imageIds,
+        thumbnailId: imageIds[0],
+      });
+      assert.equal(changedGallery.status, 200);
+      p = await changedGallery.json();
+    }
+    const audit = () =>
+      lines
+        .map((line) => JSON.parse(line))
+        .filter((entry) =>
+          [
+            "product_published",
+            "variant_created",
+            "variant_updated",
+            "product_gallery_uploaded",
+            "product_gallery_updated",
+          ].includes(entry.event),
+        );
+    assert.deepEqual(audit(), [
+      { event: "variant_created", productId: p.id, variantId },
+      { event: "product_gallery_uploaded", productId: p.id },
+      { event: "variant_updated", productId: p.id, variantId },
+      { event: "product_published", productId: p.id },
+      { event: "product_gallery_uploaded", productId: p.id },
+      { event: "product_gallery_updated", productId: p.id },
+      { event: "product_gallery_updated", productId: p.id },
+    ]);
+    const count = lines.length;
+    assert.equal(
+      (
+        await admin(`/products/${p.id}/publish`, "POST", {
+          revision: p.revision - 1,
+        })
+      ).status,
+      409,
+    );
+    assert.equal(
+      (
+        await admin(`/products/${p.id}/variants`, "POST", {
+          ...input,
+          revision: p.revision,
+          price: -1,
+        })
+      ).status,
+      400,
+    );
+    assert.equal(
+      (
+        await admin(`/products/${p.id}/variants/${variantId}`, "PATCH", {
+          ...input,
+          revision: p.revision - 1,
+        })
+      ).status,
+      409,
+    );
+    assert.equal(
+      (
+        await admin(`/products/${p.id}/gallery`, "PATCH", {
+          revision: p.revision,
+          imageIds: [],
+        })
+      ).status,
+      400,
+    );
+    const rejectedForm = new FormData();
+    rejectedForm.append("revision", String(p.revision - 1));
+    rejectedForm.append(
+      "images",
+      new Blob([new Uint8Array(png)], { type: "image/png" }),
+      "private-name.png",
+    );
+    assert.equal(
+      (
+        await fetch(origin + `/api/admin/products/${p.id}/gallery`, {
+          method: "POST",
+          headers: {
+            Cookie: cookie,
+            Origin: process.env.WEB_ORIGIN!,
+            "X-CSRF-Token": csrf,
+          },
+          body: rejectedForm,
+        })
+      ).status,
+      409,
+    );
+    assert.equal(lines.length, count);
+  } finally {
+    console.info = output;
+  }
+});

@@ -60,10 +60,7 @@ export function settingsService(
           typeof body.shopName !== "string" ||
           body.shopName.trim().length < 1 ||
           body.shopName.trim().length > 100 ||
-          Array.from(body.shopName).some(
-            (character) =>
-              character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127,
-          )
+          /\p{Cc}/u.test(body.shopName)
         )
           invalidSettings();
         fields.shopName = body.shopName.trim();

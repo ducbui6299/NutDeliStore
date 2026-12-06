@@ -113,6 +113,21 @@ test("Admin saves configured name and integer VND fee including free shipping; p
     shippingFee: 0,
   });
 });
+test("Shop names reject C1 controls without changing public branding and preserve Vietnamese text", async () => {
+  const name = "Hạt lành Việt Nam";
+  assert.equal((await request("PATCH", { shopName: name })).status, 200);
+  for (const control of ["\u0085", "\u009f"]) {
+    const rejected = await request("PATCH", {
+      shopName: "Hạt" + control + "lành",
+    });
+    assert.equal(rejected.status, 400);
+    assert.equal(
+      (await (await fetch(origin + "/api/settings")).json()).shopName,
+      name,
+    );
+  }
+});
+
 test("Settings reject invalid fees, names, internal fields and unauthorized mutations", async () => {
   for (const body of [
     {},

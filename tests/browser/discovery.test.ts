@@ -101,8 +101,15 @@ test("Customers combine server criteria, retain URL on reload, page globally and
     "Hạt 24",
   ]);
   await page.reload();
-  await expect(page.getByLabel("Giá từ (đ)")).toHaveValue("20000");
-  await expect(page.getByLabel("Danh mục", { exact: true })).toHaveValue(
+  // The streamed Suspense fragment may still contain hidden, identically labelled controls.
+  const main = page.getByRole("main");
+  const minimumPrice = main.getByRole("spinbutton", {
+    name: "Giá từ (đ)",
+    exact: true,
+  });
+  await expect(minimumPrice).toHaveCount(1);
+  await expect(minimumPrice).toHaveValue("20000");
+  await expect(main.getByLabel("Danh mục", { exact: true })).toHaveValue(
     categoryId,
   );
   await expect(page.getByRole("heading", { level: 3 })).toHaveText([
@@ -226,4 +233,43 @@ test("Category options request bounded pages and browser history restores criter
     "Hạt 04",
     "Hạt 05",
   ]);
+});
+
+test("A timed out catalog request shows retry feedback and recovers without late data replacing the retry", async ({
+  page,
+}) => {
+  await page.goto("/");
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/products?**", async (route) => {
+    const response = await route.fetch();
+    await held;
+    try {
+      await route.fulfill({ response });
+    } catch {
+      /* Timeout already aborted the request. */
+    }
+  });
+  try {
+    await page.getByLabel("Tìm sản phẩm").fill("Hạt 30");
+    await expect(page.getByLabel("Đang tải sản phẩm")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Chưa thể tải sản phẩm",
+      { timeout: 15000 },
+    );
+    await page.unroute("**/api/products?**");
+    await page.getByRole("button", { name: "Thử lại danh sách" }).click();
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+      "Hạt 30",
+    ]);
+    release();
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+      "Hạt 30",
+    ]);
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  } finally {
+    release();
+  }
 });

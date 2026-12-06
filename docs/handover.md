@@ -1,8 +1,21 @@
 ﻿# Bàn giao NutDeli local và bằng chứng nghiệm thu
 
-Ngày thực thi: 2026-12-05. Nền tích hợp trước ticket 14: `6252b371`; baseline của formal review: `main` tại `58057d8`. Ticket 01–13 đã resolved. Ticket 14 **claimed, sẵn sàng review**: kiểm thử tích hợp đã chạy; independent Standards + Spec review, sửa findings và xác minh production bình thường sau merge do agent gốc điều phối, chưa đánh dấu hoàn thành ở tài liệu này.
+Ngày thực thi: 2026-12-05. Nền tích hợp trước ticket 14: `6252b371`; baseline của formal review: `main` tại `58057d8`. Ticket 01–13 đã resolved. Ticket14 vẫn **claimed**. Independent Standards/Spec review và fresh-implementer fixes đã thực hiện ngày2026-12-06; báo cáo gốc/từng resolution ở [final-review.md](final-review.md). Root còn tích hợp, xác minh production bình thường4000, bảo toàn dữ liệu/media/credential và cleanup trước khi đóng ticket. Các kết quả ngày2026-12-05 bên dưới được giữ làm lịch sử nghiệm thu.
 
-## Kết quả thực thi
+
+## Post-review verification — 2026-12-06
+
+Both independent reports are preserved under separate Standards/Spec axes in [final-review.md](final-review.md). All findings are fixed: positive public detail queries/published predicate, Unicode Cc branding validation, shared catalog request lifecycle and identity-only success audit events for publication/variants/gallery.
+
+- Actual HTTP/MongoDB full suite **87/87**, zero failures/skips (104.348s); meaningful Unicode and audit red→green tests, targeted public catalog 10/10.
+- Typecheck/lint and both production builds passed; build target explicitly 4015. Complete compiled Chrome suite **84/84** (42 desktop/42 mobile,4.3m), including timeout/retry, stale results, back/forward, criteria reset, auth, SSR and stable keyboard focus.
+- Initial browser run 83/84 failed because a global label selector included a hidden streamed Suspense fragment after reload. Retained trace confirms one visible form plus DIV[hidden][id=S:4]. The test now scopes to accessible main and asserts exactly one visible price control; targeted reload 2/2 then full 84/84 passed. No application source/build change or extended timeout for this test-only correction.
+- Actual private-value scan passed188 source files/43 browser assets; whitespace diff check passed. All raw logs/initial failure trace and diagnosis are under canonical .runtime/research/review-*. Owned review servers stopped; ports 4015/3015 free.
+- Review fixtures remained in the pre-provisioned guarded test database/media API 4015/web 3015. Previous isolated persistence stop/build/start and safe-seed evidence below remains historical and was not unnecessarily repeated. Canonical application DB/media/owner credentials were not fixtures.
+
+Ticket14 remains **claimed** until root integrates, builds normal API 4000, runs read-only canonical 3000/4000 smoke, confirms preserved data/media/credential digests and cleans verified worktrees.
+
+## Kết quả thực thi — lịch sử 2026-12-05
 
 Lệnh chạy tại worktree `D:/DannyStore/.worktrees/14-integration-build-handover`. Môi trường test đã được cấp riêng: API 4014/web 3014, database `nutdeli_test_acceptance`, upload trong canonical `.runtime/test-uploads/acceptance`. Không dọn DB phát triển, không dùng Order thật làm fixture. API/browser chạy tuần tự trên suite này.
 
@@ -91,6 +104,6 @@ Bytes thay đổi theo tên/IDs/dữ liệu; đây là số đo cụ thể, khô
 
 Root inspect hình; cookie/token và URL capability không nằm trong screenshot. Receipt tests tắt artifacts. Product screenshot đầu tiên bị navigation loading thay thế trong lúc capture; đã bổ sung chờ trạng thái thật và chạy lại trace cả desktop/mobile, giữ file cùng tên làm bằng chứng cuối.
 
-Còn pending: independent Standards/Spec review so với58057d8, một lượt fresh implementer sửa findings, và build target4000 + canonical read-only production smoke sau merge/review. Không đánh dấu review gate resolved trước các bước này. Test production 4014 đã đạt, nhưng không dùng output rewrite4014 làm build cuối cho shop4000. Root giữ trách nhiệm cleanup worktree sau bàn giao; mọi DB/media/private credentials canonical giữ lại.
+Independent Standards/Spec review so với58057d8 và fresh-implementer fixes đã thực hiện; [final-review.md](final-review.md) giữ hai report nguyên bản, resolutions và kết quả post-review. Còn pending: root merge, build target4000 + canonical read-only production smoke, đối chiếu digest dữ liệu/media/credential và cleanup. Không đóng ticket14 trước gate này. Test production 4014 đã đạt, nhưng không dùng output rewrite4014 làm build cuối cho shop4000. Root giữ trách nhiệm cleanup worktree sau bàn giao; mọi DB/media/private credentials canonical giữ lại.
 
 Giới hạn đã biết: mới kiểm tra Chrome desktop và viewport/touch iPhone13 giả lập, chưa có thiết bị iOS/Safari thật; local HTTP là ngoại lệ có kiểm soát, HTTPS/public hosting chưa triển khai; không external penetration/load test; COD/carrier events do Admin xác nhận thủ công. Filesystem và Mongo không có transaction chung: crash giữa ghi file và tham chiếu có thể để orphan, nên backup DB/media cùng nhau. Khôi phục backup thực tế chưa diễn tập trong ticket này. Tính đúng không suy ra từ requirements approval; bằng chứng trên là các lệnh đã chạy.

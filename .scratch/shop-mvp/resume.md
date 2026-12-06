@@ -1,46 +1,44 @@
-﻿# NutDeli resume checkpoint
+# NutDeli resume checkpoint
 
-Updated: 2026-12-05. Original request remains unfinished; resume from this checkpoint rather than rebuilding completed tickets.
+Updated: 2026-12-06. The original request remains unfinished until the final canonical delivery gate below; resume here instead of rebuilding completed tickets.
 
 ## Git and implementation
 
-- Repository: D:/DannyStore; canonical branch integration/shop-mvp.
-- Implemented source tip: 56f14c06a4e8ae43fd33a0cd3c7d7d9e3856637d. Baseline: main at58057d8453a70fe395fef1681eb22d1c771eac47.
-- Tickets01–13 are resolved. Ticket14 is claimed: implementation/integrated acceptance done; formal review, fixes, final normal-port production verification and worktree cleanup remain pending.
-- Spec, acceptance, map, README and docs/handover.md contain current decisions and evidence.
-- No remote, public deployment or PR. Keep existing Git history; do not reset completed work.
+- Repository: D:/DannyStore; canonical branch integration/shop-mvp; baseline main at58057d8453a70fe395fef1681eb22d1c771eac47.
+- Fresh review-fix branch feat/final-review-fixes in D:/DannyStore/.worktrees/final-review-fixes started from integration6d7ce89. Root integrates the committed fix and records the final tip.
+- Tickets01–13 are resolved. Ticket14 stays claimed: integrated acceptance and independent review/fixes are implemented; root still owns canonical normal-port production verification, preservation comparison and worktree cleanup before resolving it.
+- No remote, public deployment or PR. Preserve existing Git history, canonical runtime/media/env and private owner credentials.
 
-## Executed verification
+## Independent final review: completed
 
-- Full actual HTTP API/MongoDB tests85/85; compiled production Chrome browser82/82 (41desktop,41mobile).
-- Stronger gallery screenshot trace2/2; discovery4/4; typecheck, lint, API+Next builds passed.
-- Dedicated acceptance production stop/build/start persistence passed for product/stock/order/settings/media/session/idempotent retry.
-- Demo seed inserted10 then0. Canonical data now10Products/0Orders; existing settings/Admin docs and owner credential file unchanged by digest comparison. There are20persistent media files.
-- Screenshots: canonical .runtime/acceptance/integration14/. Full evidence docs/handover.md.
+Both original reports are committed separately in docs/final-review.md under Standards and Spec. Runtime originals: .runtime/research/final-review-standards.md and final-review-spec.md. The Spec reviewer resumed and completed successfully; neither review axis remains pending.
 
-## Final review status: NOT COMPLETE
+All findings have fixes in the fresh implementer branch:
 
-Independent Standards review completed, original report .runtime/research/final-review-standards.md:
-1. Public Product/Category detail reads reuse unprojected admin queries, contrary to ADR0004. Add dedicated positive public projections; published predicate belongs in public Product query.
-2. Shop-name ASCII-only control validation accepts C1 controls, contrary to ADR0013. Reject Unicode control category, test via actual HTTP.
-3. Low-priority possible duplicated request lifecycle in admin/catalog/client.ts and public-catalog-client.ts. Consider a common lifecycle while preserving admin loader auth and public SSR initialization.
+1. Dedicated positive public Product/Category detail queries; published Product predicate in MongoDB; active variants/boolean availability only, no inventory balance in public query results; admin queries unchanged.
+2. Shop-name Unicode category Cc rejection, including U+0085/U+009F, preserving Vietnamese names and unchanged branding after invalid writes.
+3. Shared catalog resource request lifecycle for abort/timeout/keyed stale-response/lifetime behavior, preserving admin auth and public SSR seeds.
+4. Identity-only success audit events for publication, variant create/update and gallery upload/update, including reorder/thumbnail/delete. Rejected writes produce no mutation event.
 
-Independent Spec reviewer found one concrete candidate: important admin audit logging missing in publish, variant create/update (stock/price), gallery upload/reorder/delete paths. Existing event-only logs cover other writes. Reviewer was still checking references/remaining scope when the agent FAILED with: "Your workspace is out of credits. Ask your workspace owner to refill in order to continue." No final Spec report exists. Do not claim Spec review passed; finish this independent axis once credits permit. Existing agent canonical name /root/review_spec may be followup-task resumed if available; otherwise start a fresh independent Spec reviewer. No source fixes have been made yet.
+Actual HTTP red→green traces for Unicode and audit are in canonical .runtime/research/review-{unicode,audit}-{red,green}.log. Structural projection and shared-lifecycle changes use existing actual HTTP/browser regression seams; no internal-query mocks.
 
-## Work prepared for remaining work
+## Post-review verification
 
-- Fresh-fixer worktree D:/DannyStore/.worktrees/final-review-fixes, branch feat/final-review-fixes, based56f14c0; npm ci completed383packages/audit387/0vulns. It has not been assigned an implementer yet.
-- Its ignored .env.test is isolated review suite API4015/web3015. Canonical .env.test remains acceptance4014/3014.
-- All feature worktrees retained pending final cleanup. Owned test servers stopped. Never delete canonical .runtime, database/media/env/owner files.
-- Private preservation snapshots: .runtime/pre-seed-state.json and .runtime/pre-final-build-state.json. Compare existing-record/owner-credential digests plus20media-byte digests after canonical production validation; never print private values.
+- Full actual HTTP API/MongoDB regression87/87 (104.348s), zero failures/skips.
+- Typecheck and lint passed; API+Next production builds passed with API_INTERNAL_URL=http://127.0.0.1:4015.
+- Targeted storefront/discovery HTTP suite10/10, including public DTO/availability and visibility/publication races.
+- Complete compiled production Chrome desktop/mobile suite 84/84 (42 desktop +42 mobile,4.3m), zero failures/skips. Initial run 83/84 exposed a global-label selector matching hidden Suspense staging after reload; trace-confirmed test-only correction, targeted 2/2 and final84/84 passed. No application rebuild needed for that selector correction.
+- Raw canonical runtime logs: .runtime/research/review-api-full.log, review-typecheck.log, review-lint.log, review-build.log, review-browser-full.log.
+- Existing ticket14 acceptance evidence from2026-12-05 remains valid:85API/82productionbrowser before the extra review tests, screenshot trace2/2, discovery4/4, isolated stop/build/start persistence and safe demo seed. These are historical counts, not the latest post-review counts.
 
-## Resume sequence
+## Canonical data and remaining gate
 
-1. Read AGENTS.md, installed engineering/implement-spec/SKILL.md and engineering/code-review/SKILL.md; docs/agents tracker; .runtime/research/review-dispatch.md and final-acceptance-coordination.md.
-2. Confirm current Git/worktree state and all live-agent status. Finish independent Spec report (<=400words, quote spec and actionable code locations). Preserve Standards and Spec axes separately.
-3. One fresh implementer in prepared final-review-fixes worktree: read tdd skill; fix ALL final findings with meaningful HTTP/browser tests, record both original reports/resolutions. Merge latest integration tip before reporting. Then fresh merger integrates.
-4. Run appropriate final verification. Shared frontend lifecycle changes justify full production browser regression in isolated review suite; API changes justify full API suite. No fixtures against nutdeli development DB.
-5. IMPORTANT: Next rewrites freeze API_INTERNAL_URL at BUILD time. Acceptance builds point4014/review4015; final delivered canonical build must explicitly target http://127.0.0.1:4000. Run npm.cmd run build, then npm.cmd run test:production (read-only canonical3000/4000, ports initially free). Compare preserved canonical DB/media digests.
-6. Close ticket14/spec/acceptance/map only after actual review fixes/final verification. Commit truthful final evidence. Clean all verified implementer worktrees; retain canonical runnable integration branch and runtime data.
+- Canonical data remains10Products/0Orders, one existing settings/Admin document and20persistent media files; root's2026-12-06 read-only preservation comparison passed all record/media/owner-credential digests before integration.
+- Private snapshots: .runtime/pre-seed-state.json and .runtime/pre-final-build-state.json. After canonical smoke compare existing-record/owner-credential digests plus20media-byte digests; never print private values.
+- Review fixtures use private .env.test API 4015/web 3015 and guarded /^nutdeli_test(?:_|$)/ database plus isolated test media. Canonical .env.test acceptance4014/3014 remains separate. Never fixture/mutate canonical nutdeli DB/media.
+- Root must integrate fixes, explicitly build with API_INTERNAL_URL=http://127.0.0.1:4000 (Next rewrite is BUILD-time), then run npm.cmd run test:production against normal3000/4000 with initially free ports. This check is read-only; no fake purchases in the canonical development database.
+- After actual smoke/preservation pass, resolve ticket14/spec/acceptance/map, commit truthful final evidence and clean only verified feature worktrees. Keep canonical runnable integration checkout and runtime data.
+- Actual private-value scan passed188 source files/43 browser assets; git diff whitespace check passed.
+- Implementer retains the final-review-fixes worktree for root's merge/inspection. Owned Playwright review servers stopped; ports 4015/3015 confirmed free.
 
-Windows tools: use npm.cmd. All exec_command calls currently require sandbox_permissions=require_escalated because default sandbox startup fails helper_unknown_error/setup refresh. Git per-command safe.directory must match actual working directory (or use explicit -C). No CodeGraph directory exists, so skip indexing. No permission/design questions are outstanding.
+Windows tools: npm.cmd. All exec_command calls require sandbox_permissions=require_escalated because the default sandbox helper startup fails. Use Git safe.directory matching the actual worktree and UTF-8 writes. No .codegraph directory exists, so skip CodeGraph/indexing. Dependencies are already installed; no refresh needed without lockfile changes. No permission or design questions are outstanding.

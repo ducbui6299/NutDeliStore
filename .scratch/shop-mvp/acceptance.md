@@ -1,6 +1,6 @@
 # NutDeli MVP: approved acceptance requirements
 
-Status: approved requirements; implementation verification executed (85/85 API, 82/82 production desktop/mobile browser plus restart/seed checks). Independent final review and normal-port delivery remain pending; see [executed evidence and coverage matrix](../../docs/handover.md).
+Status: approved requirements; post-review verification executed 2026-12-06 (87/87 API, 84/84 compiled production desktop/mobile browser, typecheck/lint/both builds/private scan; earlier restart/seed evidence retained). Independent final review and findings fixes are implemented; normal-port delivery remains pending; see [executed evidence and coverage matrix](../../docs/handover.md).
 The owner confirmed the final interview and test boundaries. This document
 defines required behavior; unchecked cases are not completed tests.
 Confirmed scope is recorded in `spec.md` and `discovery.md`; domain terms are in the root
@@ -192,4 +192,4 @@ must be completed and checked before public exposure.
 
 ## Integration evidence / pending final gate
 
-The checked cases above correspond to the actual ticket14 commands/results and named API/browser scenarios in [docs/handover.md](../../docs/handover.md), executed against isolated acceptance DB/media at API4014/web3014. They are behavior verification, not a claim that independent review is complete. Root separately owns Standards + Spec review against58057d8, fresh findings fixes, final API4000 build/read-only canonical smoke and cleanup. Ticket14 retains its unchecked formal review criterion until those steps execute.
+The checked cases above correspond to the actual ticket14 commands/results and named API/browser scenarios in [docs/handover.md](../../docs/handover.md), executed against isolated acceptance DB/media at API4014/web3014. Independent Standards/Spec review against58057d8 and the fresh findings fixes are documented in [docs/final-review.md](../../docs/final-review.md), with actual post-review HTTP/build/browser evidence. Root still owns final API 4000 build/read-only canonical smoke, data/media/credential preservation and cleanup. Ticket14 remains claimed with its final criterion unchecked until that delivery gate executes.

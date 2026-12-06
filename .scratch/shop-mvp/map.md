@@ -3,8 +3,9 @@
 ## Notes
 
 - [Spec](spec.md), [acceptance](acceptance.md) và [GLOSSARY](../../GLOSSARY.md) là nguồn yêu cầu/ngôn ngữ domain.
-- Ticket 01–13 đã resolved ở integration tip `6252b371`; bằng chứng từng ticket được giữ nguyên. Ticket14 claimed, sẵn sàng independent review.
-- [Bàn giao và ma trận evidence](../../docs/handover.md) ghi actual commands/results của regression tích hợp mới nhất: API85/85, production browser82/82 desktop/mobile, targeted screenshot trace2/2, discovery4/4, cả hai builds, typecheck/lint, real stop/build/start, safe seed và actual private-value scan.
+- Ticket 01–13 đã resolved ở integration tip `6252b371`; bằng chứng từng ticket được giữ nguyên. Ticket14 claimed; independent review/fixes implemented, canonical delivery gate pending.
+- [Bàn giao và ma trận evidence](../../docs/handover.md) ghi actual commands/results lịch sử ngày2026-12-05: API85/85, production browser82/82 desktop/mobile, targeted screenshot trace2/2, discovery4/4, cả hai builds, typecheck/lint, real stop/build/start, safe seed và actual private-value scan.
+- Post-review 2026-12-06: all Standards/Spec findings fixed; actual HTTP 87/87, compiled Chrome 84/84 (42 desktop/42 mobile), typecheck/lint/both builds target 4015 and private scan188 source/43 browser assets passed. [Original reports/resolutions/evidence](../../docs/final-review.md); final normal 4000/preservation/cleanup remains root-owned.
 - Mỗi fixture chạy trong DB/media test có guard; dữ liệu canonical `.runtime` và file credential owner được giữ, không dùng đơn thật làm test. Root điều phối merge/review/cleanup.
 
 ## Decisions-so-far
@@ -24,13 +25,13 @@
 | [11 fulfillment](issues/11-admin-order-progress.md)                | resolved                   | Protected bounded order summary/detail, ID/focus-aware virtualized UI; CAS pending→confirmed→shipping→completed/COD; immutable purchase snapshots; ADR0011                                                                                                        |
 | [12 cancellation/returns](issues/12-cancel-and-return.md)          | resolved                   | Cancel before shipping; shipping return needs explicit physical receipt; shared transaction/CAS restores original tracked stock once, retained mode-independent balances and Product revision; all failure paths rollback; ADR0012                                |
 | [13 settings](issues/13-shop-settings.md)                          | resolved                   | Persisted name/logo/flat-fee0, safe owned-logo swaps independent of Product media; dirty-field saves; current quotes change and old Order snapshots remain; ADR0013                                                                                               |
-| [14 integration/handover](issues/14-integration-build-handover.md) | claimed — ready for review | Full actual API+production browser regression, real-created24hex creation-to-purchase/admin trace, safe10-Product seed, production stop/build/start HTTP/media comparison, query/payload evidence, screenshots and Vietnamese learner README delivered for review |
+| [14 integration/handover](issues/14-integration-build-handover.md) | claimed — final gate pending | Full actual API+production browser regression, real-created24hex creation-to-purchase/admin trace, safe10-Product seed, production stop/build/start HTTP/media comparison, query/payload evidence, screenshots and Vietnamese learner README delivered for review |
 
 Canonical safe seed inserted10 then0 on rerun. Root verified preexisting settings/Admin document digests and private owner credential-file digest unchanged; canonical Orders remain0. Seed CLI/HTTP test separately proves owner edits, consumed stock20→19, logo/settings, existing Order and session/password survive concurrent reruns.
 
 ## Fog
 
-- Root must finish independent Standards and Spec reviews against baseline58057d8, have a fresh implementer fix all findings, then close ticket14's formal review criterion and final delivery status.
-- Next rewrite target is build-time: acceptance4014 build has passed; root will rebuild normal4000 and run canonical read-only production smoke after review/merge. Full purchase/admin fixtures remain test-only.
+- Independent Standards and Spec reviews against58057d8 completed; all findings have fixes in the fresh implementer branch. [Reports/resolutions/post-review evidence](../../docs/final-review.md) preserve both axes. Root must integrate and pass the canonical delivery gate before closing ticket14.
+- Next rewrite target is build-time: acceptance4014 build has passed; root will rebuild normal 4000 and run canonical read-only production smoke after review/merge. Full purchase/admin fixtures remain test-only.
 - Public HTTPS deployment, Safari/physical-device coverage, backup restoration rehearsal, load/penetration testing and carrier/payment services are outside measured local acceptance. Substring candidate scanning, deep offset costs and filesystem/Mongo orphan risk are documented; no arbitrary-scale guarantee.
 - Root retains implementer worktrees until final review/cleanup. Canonical runtime/database/media/private files must remain intact.

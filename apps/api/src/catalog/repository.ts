@@ -41,6 +41,22 @@ export interface ProductDocument {
   createdAt: Date;
   updatedAt: Date;
 }
+export type PublicCategoryDocument = Pick<CategoryDocument, "_id" | "name">;
+export type PublicProductDocument = Pick<
+  ProductDocument,
+  | "_id"
+  | "name"
+  | "description"
+  | "categoryId"
+  | "priceFrom"
+  | "gallery"
+  | "thumbnailId"
+> & {
+  variants: (Pick<
+    VariantDocument,
+    "id" | "label" | "price" | "mode" | "preparationEstimate"
+  > & { available: boolean })[];
+};
 export interface ProductListQuery extends ListQuery {
   categoryId?: string;
   status?: "draft" | "hidden" | "published";
@@ -181,6 +197,48 @@ export function catalogRepository(database: Db) {
       ]);
       return { items, total };
     },
+    findPublicProduct: (id: string) =>
+      products.findOne<PublicProductDocument>(
+        { _id: new ObjectId(id), status: "published" },
+        {
+          projection: {
+            _id: 1,
+            name: 1,
+            description: 1,
+            categoryId: 1,
+            priceFrom: 1,
+            "gallery.id": 1,
+            "gallery.width": 1,
+            "gallery.height": 1,
+            thumbnailId: 1,
+            variants: {
+              $map: {
+                input: {
+                  $filter: {
+                    input: "$variants",
+                    as: "variant",
+                    cond: { $eq: ["$$variant.active", true] },
+                  },
+                },
+                as: "variant",
+                in: {
+                  id: "$$variant.id",
+                  label: "$$variant.label",
+                  price: "$$variant.price",
+                  mode: "$$variant.mode",
+                  preparationEstimate: "$$variant.preparationEstimate",
+                  available: {
+                    $or: [
+                      { $eq: ["$$variant.mode", "pre-order"] },
+                      { $gt: ["$$variant.inventoryBalance", 0] },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      ),
     findProduct: (id: string) => products.findOne({ _id: new ObjectId(id) }),
     async createProduct(input: ProductInput) {
       const now = new Date();
@@ -259,6 +317,11 @@ export function catalogRepository(database: Db) {
       ]);
       return { items, total };
     },
+    findPublicCategory: (id: string) =>
+      categories.findOne<PublicCategoryDocument>(
+        { _id: new ObjectId(id) },
+        { projection: { _id: 1, name: 1 } },
+      ),
     findCategory: (id: string) => categories.findOne({ _id: new ObjectId(id) }),
     async createCategory(name: string) {
       const now = new Date();

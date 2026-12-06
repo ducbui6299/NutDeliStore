@@ -125,26 +125,24 @@ export function catalogService(
       };
     },
     async getPublicProduct(id: string): Promise<PublicProduct> {
-      const item = await repository.findProduct(id);
-      if (!item || item.status !== "published") return missing();
+      const item = await repository.findPublicProduct(id);
+      if (!item) return missing();
       return {
         ...publicSummary(item),
         description: item.description,
         gallery: item.gallery.map((image) => publicImage(item, image)),
-        variants: item.variants
-          .filter((v) => v.active)
-          .map((v) => ({
-            id: v.id,
-            label: v.label,
-            price: v.price,
-            available: v.mode === "pre-order" || v.inventoryBalance > 0,
-            ...(v.mode === "in-stock"
-              ? { mode: "in-stock" as const }
-              : {
-                  mode: "pre-order" as const,
-                  preparationEstimate: v.preparationEstimate!,
-                }),
-          })),
+        variants: item.variants.map((v) => ({
+          id: v.id,
+          label: v.label,
+          price: v.price,
+          available: v.available,
+          ...(v.mode === "in-stock"
+            ? { mode: "in-stock" as const }
+            : {
+                mode: "pre-order" as const,
+                preparationEstimate: v.preparationEstimate!,
+              }),
+        })),
       };
     },
     async listProducts(
@@ -259,7 +257,7 @@ export function catalogService(
       };
     },
     async getPublicCategory(id: string): Promise<PublicCategory> {
-      const item = await repository.findCategory(id);
+      const item = await repository.findPublicCategory(id);
       return item ? { id: item._id.toHexString(), name: item.name } : missing();
     },
     async listCategories(query: ListQuery): Promise<Page<Category>> {
@@ -299,7 +297,7 @@ function conflict(): never {
 }
 
 function publicImage(
-  item: ProductDocument,
+  item: Pick<ProductDocument, "_id">,
   image: ProductDocument["gallery"][number],
 ) {
   return {
@@ -309,7 +307,12 @@ function publicImage(
     url: "/api/products/" + item._id.toHexString() + "/gallery/" + image.id,
   };
 }
-function publicSummary(item: ProductDocument): PublicProductSummary {
+function publicSummary(
+  item: Pick<
+    ProductDocument,
+    "_id" | "name" | "categoryId" | "priceFrom" | "gallery" | "thumbnailId"
+  >,
+): PublicProductSummary {
   return {
     id: item._id.toHexString(),
     name: item.name,
