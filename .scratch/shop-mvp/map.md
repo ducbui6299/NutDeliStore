@@ -1,4 +1,4 @@
-﻿# NutDeli MVP map
+# NutDeli MVP map
 
 ## Notes
 
@@ -25,13 +25,13 @@
 | [11 fulfillment](issues/11-admin-order-progress.md)                | resolved                   | Protected bounded order summary/detail, ID/focus-aware virtualized UI; CAS pending→confirmed→shipping→completed/COD; immutable purchase snapshots; ADR0011                                                                                                        |
 | [12 cancellation/returns](issues/12-cancel-and-return.md)          | resolved                   | Cancel before shipping; shipping return needs explicit physical receipt; shared transaction/CAS restores original tracked stock once, retained mode-independent balances and Product revision; all failure paths rollback; ADR0012                                |
 | [13 settings](issues/13-shop-settings.md)                          | resolved                   | Persisted name/logo/flat-fee0, safe owned-logo swaps independent of Product media; dirty-field saves; current quotes change and old Order snapshots remain; ADR0013                                                                                               |
-| [14 integration/handover](issues/14-integration-build-handover.md) | claimed — final gate pending | Full actual API+production browser regression, real-created24hex creation-to-purchase/admin trace, safe10-Product seed, production stop/build/start HTTP/media comparison, query/payload evidence, screenshots and Vietnamese learner README delivered for review |
+| [14 integration/handover](issues/14-integration-build-handover.md) | resolved | Independent Standards/Spec review and all fixes;87API/84production browser; final canonical4000build/smoke, preservation and cleanup; [handover](../../docs/handover.md) |
 
 Canonical safe seed inserted10 then0 on rerun. Root verified preexisting settings/Admin document digests and private owner credential-file digest unchanged; canonical Orders remain0. Seed CLI/HTTP test separately proves owner edits, consumed stock20→19, logo/settings, existing Order and session/password survive concurrent reruns.
 
 ## Fog
 
-- Independent Standards and Spec reviews against58057d8 completed; all findings have fixes in the fresh implementer branch. [Reports/resolutions/post-review evidence](../../docs/final-review.md) preserve both axes. Root must integrate and pass the canonical delivery gate before closing ticket14.
-- Next rewrite target is build-time: acceptance4014 build has passed; root will rebuild normal 4000 and run canonical read-only production smoke after review/merge. Full purchase/admin fixtures remain test-only.
-- Public HTTPS deployment, Safari/physical-device coverage, backup restoration rehearsal, load/penetration testing and carrier/payment services are outside measured local acceptance. Substring candidate scanning, deep offset costs and filesystem/Mongo orphan risk are documented; no arbitrary-scale guarantee.
-- Root retains implementer worktrees until final review/cleanup. Canonical runtime/database/media/private files must remain intact.
+- No outstanding implementation, review or local acceptance ticket. All14 are resolved.
+- Final canonical API4000/Next3000 build and read-only production smoke passed; database/media/owner-credential digests preserved.
+- All 15 temporary feature worktrees are deregistered and their source/dependencies removed. Windows retains 1 empty locked directories (01-project-foundation); they contain no files or Git metadata. No unrelated process was terminated.
+- Public HTTPS deployment, Safari/physical-device coverage, backup restoration rehearsal, load/penetration testing and carrier/payment services remain outside this local milestone. Substring candidate scanning, deep offset costs and filesystem/Mongo orphan risk are documented.

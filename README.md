@@ -1,4 +1,4 @@
-﻿# NutDeli
+# NutDeli
 
 Shop bán hạt bằng tiếng Việt: Next.js App Router + Mantine → Express REST API → MongoDB local có xác thực và replica set. Khách mua không cần tài khoản, thanh toán COD; một Admin quản lý sản phẩm, tồn kho, đơn và cấu hình shop. Bản bàn giao chạy local, chưa triển khai Internet.
 
@@ -183,3 +183,10 @@ sequenceDiagram
 UI: [checkout-content.tsx](apps/web/app/checkout/checkout-content.tsx) quản lý form, xác nhận quote và retry; [cart-provider.tsx](apps/web/app/cart/cart-provider.tsx) lưu giỏ, không quyết định giá có thẩm quyền. [next.config.ts](apps/web/next.config.ts) proxy cùng origin tới Express. [orders/http.ts](apps/api/src/orders/http.ts) kiểm tra input HTTP; [orders/service.ts](apps/api/src/orders/service.ts) quyết định idempotency/quote/snapshot; [orders/repository.ts](apps/api/src/orders/repository.ts) quản lý session/transaction và writes Mongo. [cart/service.ts](apps/api/src/cart/service.ts) đọc giá/fee hiện hành và tính integer VND; [packages/contracts](packages/contracts/src/index.ts) chỉ chứa DTO browser-safe. MongoDB cần replica set vì một checkout có thể ghi nhiều Product và Order; transaction bảo đảm không bán âm hoặc để lại trừ tồn dở dang. Thử đọc test `Overlapping mixed carts...` và `Concurrent retries...` để thấy hợp đồng quan sát từ HTTP.
 
 Quyết định chi tiết nằm ở [GLOSSARY](GLOSSARY.md) và [ADRs](docs/adr/). Bản local không bao gồm hosting, thanh toán online, gửi email/SMS, tài khoản khách hoặc kiểm thử bảo mật toàn diện. Formal review theo standards/spec được ghi riêng trong ticket 14; không suy ra đã hoàn thành chỉ vì requirements được duyệt.
+
+
+## Trạng thái bàn giao — 2026-12-06
+
+Cả14ticket đã resolved trên `integration/shop-mvp`. Kết quả cuối:87/87 API,84/84 production browser (42desktop/42mobile), typecheck/lint, cả hai build và smoke production canonical4000/3000 đạt. Independent review và toàn bộ findings đã xử lý; xem [báo cáo review](docs/final-review.md) và [bàn giao](docs/handover.md). Dữ liệu/20ảnh/credential chủ shop giữ nguyên.
+
+Phiên bàn giao đang chạy tại http://127.0.0.1:3000; Admin:`/admin/login`. PID/log phiên này nằm trong `.runtime/application-processes.json` và `delivered-{api,web}.*.log`. Khi khởi động lại, dừng phiên đang chạy trước rồi dùng lệnh build/start ở trên.

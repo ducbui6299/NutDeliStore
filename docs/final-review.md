@@ -72,8 +72,10 @@ All fixtures use the pre-provisioned isolated review `.env.test` at API 4015/web
 
 The final complete compiled run passed 84/84 after the synchronization correction. `node scripts/scan-private-values.mjs` passed across 188 source files and 43 browser assets (`review-private-scan.log`), without printing configured database/session/owner secrets. `git diff --check` passed. Playwright stopped its owned servers; review ports 4015/3015 were confirmed free.
 
-## Remaining delivery gate
+## Final canonical delivery — verified2026-12-06
 
-Ticket14 stays **claimed** until root integrates these fixes, builds the canonical application with `API_INTERNAL_URL=http://127.0.0.1:4000`, executes the read-only normal-port production smoke, verifies canonical database/media/credential preservation and cleans verified feature worktrees. No public deployment, HTTPS, Safari/physical device, load or external penetration-test claims are made.
+Final verification 2026-12-06: source fixes f2497f3 integrated by c3bea2c; actual API87/87 and compiled production Chrome84/84 (42 desktop/42 mobile), typecheck/lint and both builds pass. Canonical production build explicitly targets API4000; npm.cmd run test:production passes real Express/Next SSR, proxy, Mantine styles and Chrome hydration at3000/4000. Actual private-value scan passes188 source files/43 browser assets. Read-only delivered HTTP verifies8 published Products at limit20/total8/totalPages1,16 WebP responses and anonymous admin401. Exact original record/media/owner-credential digests remain unchanged:10Products,0Orders,settings1,Admin1,20media files. All 15 temporary feature worktrees are deregistered and their source/dependencies removed. Windows retains 1 empty locked directories (01-project-foundation); they contain no files or Git metadata. No unrelated process was terminated.
+
+Ticket14 is resolved. Source merge c3bea2c, canonical build/smoke logs `.runtime/final-delivery-{build,smoke}.log`; local app at http://127.0.0.1:3000. Original reports above remain unchanged.
 
 Original finding counts: Standards **2 documented breaches plus 1 heuristic** (worst within Standards: missing public detail projections); Spec **1 P2 requirement gap** (successful admin audit coverage). All four findings have implementations above; the original reports remain separate.

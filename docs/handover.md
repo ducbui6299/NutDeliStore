@@ -1,7 +1,6 @@
-﻿# Bàn giao NutDeli local và bằng chứng nghiệm thu
+# Bàn giao NutDeli local và bằng chứng nghiệm thu
 
-Ngày thực thi: 2026-12-05. Nền tích hợp trước ticket 14: `6252b371`; baseline của formal review: `main` tại `58057d8`. Ticket 01–13 đã resolved. Ticket14 vẫn **claimed**. Independent Standards/Spec review và fresh-implementer fixes đã thực hiện ngày2026-12-06; báo cáo gốc/từng resolution ở [final-review.md](final-review.md). Root còn tích hợp, xác minh production bình thường4000, bảo toàn dữ liệu/media/credential và cleanup trước khi đóng ticket. Các kết quả ngày2026-12-05 bên dưới được giữ làm lịch sử nghiệm thu.
-
+Hoàn tất ngày2026-12-06: cả14ticket đã resolved trên integration/shop-mvp. Independent Standards/Spec review và tất cả findings đã sửa; [final-review.md](final-review.md) giữ nguyên hai báo cáo cùng từng resolution. Sourcefix f2497f3 tích hợp bằng c3bea2c; build production cuối dùng API4000 và đã smoke tại3000/4000. Dữ liệu,20ảnh và credential chủ shop giữ nguyên. Các lượt nghiệm thu2026-12-05 được giữ dưới đây làm lịch sử.
 
 ## Post-review verification — 2026-12-06
 
@@ -13,7 +12,7 @@ Both independent reports are preserved under separate Standards/Spec axes in [fi
 - Actual private-value scan passed188 source files/43 browser assets; whitespace diff check passed. All raw logs/initial failure trace and diagnosis are under canonical .runtime/research/review-*. Owned review servers stopped; ports 4015/3015 free.
 - Review fixtures remained in the pre-provisioned guarded test database/media API 4015/web 3015. Previous isolated persistence stop/build/start and safe-seed evidence below remains historical and was not unnecessarily repeated. Canonical application DB/media/owner credentials were not fixtures.
 
-Ticket14 remains **claimed** until root integrates, builds normal API 4000, runs read-only canonical 3000/4000 smoke, confirms preserved data/media/credential digests and cleans verified worktrees.
+Ticket14 is resolved: root integrated the fixes, built normalAPI4000, passed canonical3000/4000 read-only smoke, confirmed exact data/media/credential digests and deregistered/cleaned all15featureworktrees. One empty directory remains Windows-locked; details below.
 
 ## Kết quả thực thi — lịch sử 2026-12-05
 
@@ -61,7 +60,7 @@ Các tên file dưới đây nằm tại `tests/api/` hoặc `tests/browser/`; t
 | 11–12 lifecycle/restore; 38–42         | `admin-orders`, `order-returns`: valid/stale/invalid transitions, completed/COD; cancel pending/confirmed; received-return shipping + boolean true, UI checkbox unchecked; original tracking survives hide/inactive/pre-order; original pre-order không numeric stock; concurrent/repeated credit một lần; invalid second identity/balance/storage failure rollback earlier writes và status                                |
 | 13 settings; 2,44                      | `shop-settings`: name/fee0/logo edit/reload/front storefront; full logo processor; concurrent replacements bảo toàn winner/Product media; dirty-field save không ghi đè field khác; checkout tests chứng minh đổi fee cần quote mới và old Order snapshot giữ nguyên                                                                                                                                                        |
 | 14 actual cross-feature trace          | Browser `integration`: authenticated HTTP tạo Category/Product/**24-hex variant IDs returned by API**/gallery/publish → UI search → product/cart/reload/checkout → admin UI confirmed/shipping/completed. Browser `order-returns` cũng tạo catalog thật rồi mixed checkout → cancel/physical return; không chỉ dùng fixture32hex                                                                                            |
-| 14 seed/persistence/handover; 45–50    | CLI `demo-seed` qua HTTP, `production-persistence`, actual secret scan, read-only canonical check, README tiếng Việt và doc này; formal review còn pending riêng                                                                                                                                                                                                                                                            |
+| 14 seed/persistence/handover; 45–50    | CLI `demo-seed` qua HTTP, `production-persistence`, actual secret scan, read-only canonical check, README tiếng Việt và doc này; formal review đã resolved; xem kết quả cuối bên dưới                                                                                                                                                                                                                                                            |
 
 ## Query và payload đã đo
 
@@ -104,6 +103,24 @@ Bytes thay đổi theo tên/IDs/dữ liệu; đây là số đo cụ thể, khô
 
 Root inspect hình; cookie/token và URL capability không nằm trong screenshot. Receipt tests tắt artifacts. Product screenshot đầu tiên bị navigation loading thay thế trong lúc capture; đã bổ sung chờ trạng thái thật và chạy lại trace cả desktop/mobile, giữ file cùng tên làm bằng chứng cuối.
 
-Independent Standards/Spec review so với58057d8 và fresh-implementer fixes đã thực hiện; [final-review.md](final-review.md) giữ hai report nguyên bản, resolutions và kết quả post-review. Còn pending: root merge, build target4000 + canonical read-only production smoke, đối chiếu digest dữ liệu/media/credential và cleanup. Không đóng ticket14 trước gate này. Test production 4014 đã đạt, nhưng không dùng output rewrite4014 làm build cuối cho shop4000. Root giữ trách nhiệm cleanup worktree sau bàn giao; mọi DB/media/private credentials canonical giữ lại.
+Independent Standards/Spec review, mọi resolution và canonical delivery gate đã hoàn tất. Build bàn giao chốt API4000; không dùng output test4014/4015 để chạy shop. Bằng chứng cuối ở phần dưới.
 
 Giới hạn đã biết: mới kiểm tra Chrome desktop và viewport/touch iPhone13 giả lập, chưa có thiết bị iOS/Safari thật; local HTTP là ngoại lệ có kiểm soát, HTTPS/public hosting chưa triển khai; không external penetration/load test; COD/carrier events do Admin xác nhận thủ công. Filesystem và Mongo không có transaction chung: crash giữa ghi file và tham chiếu có thể để orphan, nên backup DB/media cùng nhau. Khôi phục backup thực tế chưa diễn tập trong ticket này. Tính đúng không suy ra từ requirements approval; bằng chứng trên là các lệnh đã chạy.
+
+
+## Nghiệm thu cuối tại checkout chính — 2026-12-06
+
+Final verification 2026-12-06: source fixes f2497f3 integrated by c3bea2c; actual API87/87 and compiled production Chrome84/84 (42 desktop/42 mobile), typecheck/lint and both builds pass. Canonical production build explicitly targets API4000; npm.cmd run test:production passes real Express/Next SSR, proxy, Mantine styles and Chrome hydration at3000/4000. Actual private-value scan passes188 source files/43 browser assets. Read-only delivered HTTP verifies8 published Products at limit20/total8/totalPages1,16 WebP responses and anonymous admin401. Exact original record/media/owner-credential digests remain unchanged:10Products,0Orders,settings1,Admin1,20media files. All 15 temporary feature worktrees are deregistered and their source/dependencies removed. Windows retains 1 empty locked directories (01-project-foundation); they contain no files or Git metadata. No unrelated process was terminated.
+
+| Lệnh / kiểm tra | Kết quả |
+| --- | --- |
+| `API_INTERNAL_URL=http://127.0.0.1:4000` + `npm.cmd run build` | Express và Next production đạt tại D:/DannyStore |
+| `npm.cmd run test:production` | Compiled Express/Next, real settings, SSR, same-origin proxy, Mantine/Chrome hydration đạt; chỉ đọc DB shop |
+| `node scripts/scan-private-values.mjs` |188source/43browserassets, không thấy actual configured secrets |
+| Read-only HTTP probe qua Next3000 |8published, limit20/total8/pages1;16WebP200; private inventory absent; admin anonymous401 |
+| Digest snapshot comparison |10Product/0Order/settings1/Admin1 và20media bytes, private owner credential-file giữ nguyên |
+| Worktree cleanup |15feature worktrees gỡ Git và dọn contents; canonical checkout/runtime/branch history giữ lại |
+
+Ứng dụng production đã khởi động ẩn tại http://127.0.0.1:3000; Admin tại `/admin/login`. Thông tin PID/log của phiên bàn giao nằm ở `.runtime/application-processes.json`, `delivered-api.*.log` và `delivered-web.*.log`; credential chỉ nằm trong file riêng `.runtime/admin-credentials.json`. Nếu khởi động lại, dùng hướng dẫn README sau khi dừng phiên đang chạy. Không reset/seed lại để sửa lỗi build.
+
+Logs cuối: `.runtime/final-delivery-build.log`, `final-delivery-smoke.log`; chi tiết review/test trong `.runtime/research/`. All 15 temporary feature worktrees are deregistered and their source/dependencies removed. Windows retains 1 empty locked directories (01-project-foundation); they contain no files or Git metadata. No unrelated process was terminated.

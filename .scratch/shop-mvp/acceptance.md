@@ -1,6 +1,6 @@
 # NutDeli MVP: approved acceptance requirements
 
-Status: approved requirements; post-review verification executed 2026-12-06 (87/87 API, 84/84 compiled production desktop/mobile browser, typecheck/lint/both builds/private scan; earlier restart/seed evidence retained). Independent final review and findings fixes are implemented; normal-port delivery remains pending; see [executed evidence and coverage matrix](../../docs/handover.md).
+Status: verified — all approved local acceptance requirements executed; independent review findings resolved. Latest87/87 API,84/84 compiled desktop/mobile browser, canonical4000 build/smoke and preservation pass. See [final evidence](../../docs/handover.md).
 The owner confirmed the final interview and test boundaries. This document
 defines required behavior; unchecked cases are not completed tests.
 Confirmed scope is recorded in `spec.md` and `discovery.md`; domain terms are in the root
@@ -190,6 +190,11 @@ must be completed and checked before public exposure.
 - [OWASP file uploads](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
 - [OWASP NoSQL security](https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html)
 
-## Integration evidence / pending final gate
+## Integration evidence / final gate verified
 
-The checked cases above correspond to the actual ticket14 commands/results and named API/browser scenarios in [docs/handover.md](../../docs/handover.md), executed against isolated acceptance DB/media at API4014/web3014. Independent Standards/Spec review against58057d8 and the fresh findings fixes are documented in [docs/final-review.md](../../docs/final-review.md), with actual post-review HTTP/build/browser evidence. Root still owns final API 4000 build/read-only canonical smoke, data/media/credential preservation and cleanup. Ticket14 remains claimed with its final criterion unchecked until that delivery gate executes.
+The checked cases above correspond to actual API/browser scenarios and executed commands in [docs/handover.md](../../docs/handover.md). Initial isolated acceptance at4014/3014 and post-review verification at4015/3015 are retained separately. Independent Standards/Spec review and all findings are resolved; final canonical4000build/3000smoke, data/media/credential preservation and worktree cleanup passed. Ticket14 is resolved with every criterion checked.
+
+
+## Final delivery — 2026-12-06
+
+Final verification 2026-12-06: source fixes f2497f3 integrated by c3bea2c; actual API87/87 and compiled production Chrome84/84 (42 desktop/42 mobile), typecheck/lint and both builds pass. Canonical production build explicitly targets API4000; npm.cmd run test:production passes real Express/Next SSR, proxy, Mantine styles and Chrome hydration at3000/4000. Actual private-value scan passes188 source files/43 browser assets. Read-only delivered HTTP verifies8 published Products at limit20/total8/totalPages1,16 WebP responses and anonymous admin401. Exact original record/media/owner-credential digests remain unchanged:10Products,0Orders,settings1,Admin1,20media files. All 15 temporary feature worktrees are deregistered and their source/dependencies removed. Windows retains 1 empty locked directories (01-project-foundation); they contain no files or Git metadata. No unrelated process was terminated.

@@ -1,13 +1,8 @@
 # NutDeli MVP
 
-Status: claimed — tickets01–13 resolved; independent review/fixes verified; canonical final delivery pending
+Status: resolved — all14tickets implemented, reviewed and verified for local production
 
-The owner confirmed the interview, security requirements and test boundaries.
-This spec describes the agreed first delivery milestone. Tickets 01–13 are implemented.
-Integrated ticket14 API/production browser/build/restart/seed verification has executed;
-independent Standards/Spec review and findings fixes are implemented; final normal-port production delivery remains pending. See [original reports and resolutions](../../docs/final-review.md).
-Post-review verification 2026-12-06 passed 87/87 actual API and 84/84 compiled production desktop/mobile browser, typecheck/lint and both builds at API4015. Root still owns normal 4000 delivery/preservation/cleanup.
-See [executed handover evidence](../../docs/handover.md).
+The approved first local delivery milestone is complete. Independent Standards and Spec reports, all resolutions and final verification are recorded in [final review](../../docs/final-review.md) and [handover](../../docs/handover.md). Final verification on2026-12-06 passed87/87 API,84/84 compiled desktop/mobile browser, typecheck/lint, canonical API4000 production build/smoke and data/media/credential preservation.
 
 ## Problem Statement
 
