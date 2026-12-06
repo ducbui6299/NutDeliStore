@@ -1,4 +1,4 @@
-# NutDeli
+# NutDeliStore
 
 Shop bán hạt bằng tiếng Việt: Next.js App Router + Mantine → Express REST API → MongoDB local có xác thực và replica set. Khách mua không cần tài khoản, thanh toán COD; một Admin quản lý sản phẩm, tồn kho, đơn và cấu hình shop. Bản bàn giao chạy local, chưa triển khai Internet.
 
