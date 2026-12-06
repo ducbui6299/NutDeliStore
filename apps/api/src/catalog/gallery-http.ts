@@ -62,16 +62,21 @@ export function galleryRouter(service: ReturnType<typeof galleryService>) {
         !Array.isArray(req.files)
       )
         invalid();
-      res.status(201).json(
-        await service.upload(
-          identifier(req.params.id, 24),
-          revision(body.revision, true),
-          req.files.map((file) => ({
-            bytes: file.buffer,
-            mediaType: file.mimetype,
-          })),
-        ),
+      const product = await service.upload(
+        identifier(req.params.id, 24),
+        revision(body.revision, true),
+        req.files.map((file) => ({
+          bytes: file.buffer,
+          mediaType: file.mimetype,
+        })),
       );
+      console.info(
+        JSON.stringify({
+          event: "product_gallery_uploaded",
+          productId: product.id,
+        }),
+      );
+      res.status(201).json(product);
     }),
   );
   router.patch(
@@ -94,14 +99,19 @@ export function galleryRouter(service: ReturnType<typeof galleryService>) {
         body.thumbnailId === undefined || body.thumbnailId === null
           ? null
           : identifier(body.thumbnailId, 32);
-      res.json(
-        await service.update(
-          identifier(req.params.id, 24),
-          revision(body.revision),
-          ids,
-          selected,
-        ),
+      const product = await service.update(
+        identifier(req.params.id, 24),
+        revision(body.revision),
+        ids,
+        selected,
       );
+      console.info(
+        JSON.stringify({
+          event: "product_gallery_updated",
+          productId: product.id,
+        }),
+      );
+      res.json(product);
     }),
   );
   router.get(

@@ -189,41 +189,54 @@ export function catalogRouter(service: ReturnType<typeof catalogService>) {
     "/products/:id/publish",
     handle(async (request, response) => {
       const body = keys(request.body, ["revision"]);
-      response.json(
-        await service.publish(
-          identifier(request.params.id),
-          boundedNumber(body.revision, Number.MAX_SAFE_INTEGER - 1),
-        ),
+      const product = await service.publish(
+        identifier(request.params.id),
+        boundedNumber(body.revision, Number.MAX_SAFE_INTEGER - 1),
       );
+      console.info(
+        JSON.stringify({ event: "product_published", productId: product.id }),
+      );
+      response.json(product);
     }),
   );
   router.post(
     "/products/:id/variants",
     handle(async (request, response) => {
       const { revision, input } = variantInput(request.body, true);
-      response
-        .status(201)
-        .json(
-          await service.saveVariant(
-            identifier(request.params.id),
-            revision,
-            input,
-          ),
-        );
+      const product = await service.saveVariant(
+        identifier(request.params.id),
+        revision,
+        input,
+      );
+      console.info(
+        JSON.stringify({
+          event: "variant_created",
+          productId: product.id,
+          variantId: product.variants.at(-1)!.id,
+        }),
+      );
+      response.status(201).json(product);
     }),
   );
   router.patch(
     "/products/:id/variants/:variantId",
     handle(async (request, response) => {
       const { revision, input } = variantInput(request.body, false);
-      response.json(
-        await service.saveVariant(
-          identifier(request.params.id),
-          revision,
-          input,
-          variantIdentifier(request.params.variantId),
-        ),
+      const variantId = variantIdentifier(request.params.variantId);
+      const product = await service.saveVariant(
+        identifier(request.params.id),
+        revision,
+        input,
+        variantId,
       );
+      console.info(
+        JSON.stringify({
+          event: "variant_updated",
+          productId: product.id,
+          variantId,
+        }),
+      );
+      response.json(product);
     }),
   );
   router.get(

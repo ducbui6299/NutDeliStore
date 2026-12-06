@@ -6,7 +6,7 @@
 
 **Status:** claimed
 
-**Owner:** feat/14-integration-build-handover; ready for independent review.
+**Owner:** feat/final-review-fixes; root canonical delivery gate pending.
 
 **Spec:** [NutDeli MVP](../spec.md)
 
@@ -33,16 +33,23 @@ Kiểm thử hành vi tại các điểm API với MongoDB test riêng và trìn
 
 ## Answer / executed verification
 
-Ticket 14 implementation and integrated acceptance are ready for independent review; formal review checkbox above remains pending by root coordination. Full evidence, test-to-requirement matrix, measured query/payload tables and limitations: [docs/handover.md](../../../docs/handover.md).
+Ticket14 implementation, integrated acceptance, independent Standards/Spec review and findings fixes are implemented. The checkbox above stays pending until root integrates and passes final canonical production/preservation/cleanup. Original reports and separate resolutions: [docs/final-review.md](../../../docs/final-review.md). Full evidence, test-to-requirement matrix, measured query/payload tables and limitations: [docs/handover.md](../../../docs/handover.md).
 
 - Real API/MongoDB full regression: `npm.cmd run test:api` **85/85**, latest run48.4s, zero failures/skips; seed CLI red→green before full suite.
 - Typecheck and lint pass. Both Express and Next production builds pass at API_INTERNAL_URL4014 after fixing explicit monorepo Turbopack root relative to config.
 - Complete compiled-server production Chrome browser regression **82/82** (41 desktop/41 mobile,4.0m). Actual admin-created Category/Product/24hex variants/gallery/publish→search/cart/reload/checkout→admin confirmed/shipping/completed trace included; real-created mixed checkout cancel/return traces included in existing returns suite. Stronger gallery-decode screenshot trace rerun **2/2**,22s.
-- `npm.cmd run test:production:persistence` passes actual stop/build/start of both outputs with isolated acceptance DB/media: exact HTTP Product/stock/Order/settings and served image hashes preserved; session and duplicate retry preserved, still one Order. Canonical read-only production smoke remains unchanged; root will build normal API4000 after review.
+- `npm.cmd run test:production:persistence` passes actual stop/build/start of both outputs with isolated acceptance DB/media: exact HTTP Product/stock/Order/settings and served image hashes preserved; session and duplicate retry preserved, still one Order. Canonical read-only production smoke remains unchanged; root will build normal API 4000 after review.
 - Discovery fixture tests **4/4**, actual explain107 Products/106 published, indexed first20=20keys/20docs; literalname95docs for20; deeper skip80=100keys. HTTP payload default24=6658bytes, limit20=5558, cap100=27549; limits/metadata/empty/partial and projection verified. Raw canonical runtime jsonl plus full tables in handover.
 - Safe demo CLI inserts10 Products (8published/1draft/1hidden), owned CC0 illustrations, stable IDs,2gallery images and valid stock/pre-order/inactive variants. Dedicated CLI+HTTP test buys one (20→19), edits catalog/category/name/fee/logo, reruns concurrently and proves exact preservation of catalog/stock/Order/media/settings/session/password. Canonical `.env` target verified then seed inserted10, rerun0; read-only HTTP8products/16images200 and0fakeOrders. Root digest comparison confirms existing settings/Admin docs and owner credential file exact unchanged.
 - Actual private env/credential values compared against source and shipped browser assets: PASS without printing values. Canonical runtime/screenshots remain outside Git.
 - Eight screenshot paths under `D:/DannyStore/.runtime/acceptance/integration14/`, desktop/mobile × storefront/product/admin-products/admin-order; synthetic customer only. Root inspected visuals; product capture now waits rendered interactive gallery and decoded image.
 - README rewritten in Vietnamese for FE learning: prerequisites/npm.cmd, env/auth replica set, safe seed/provision/reset, dev/test/build/start, health URLs, persistence/backup/local HTTP vs HTTPS, concrete UI→Express→service→Mongo transaction trace and Mermaid.
 
-Pending only root-coordinated independent Standards/Spec review against58057d8, fresh implementer fixes, and post-review normal4000 production check/cleanup. No public deployment/HTTPS/Safari/large-scale or external penetration-test claims.
+Independent Standards/Spec review completed and all findings have fresh-implementer fixes. Pending only root integration, post-review normal 4000 production smoke, canonical data/media/credential preservation and verified worktree cleanup. No public deployment/HTTPS/Safari/large-scale or external penetration-test claims.
+
+
+## Post-review verification — 2026-12-06
+
+Both independent Standards/Spec reports and all four resolutions are recorded in [docs/final-review.md](../../../docs/final-review.md), preserving the axes separately. Unicode and audit behavior tests each went red→green through actual HTTP/log output. Full API 87/87 (104.348s), compiled production browser 84/84 (42 desktop/42 mobile,4.3m), typecheck/lint/both builds target 4015 and private scan188 source/43 browser assets passed. Public catalog targeted10/10; trace-confirmed hidden Suspense selector correction passed reload 2/2 before full 84/84. Initial83/84 run and diagnosis are retained, not presented as green. Owned review servers stopped, ports 4015/3015 free.
+
+The last criterion stays unchecked and status claimed until root integrates, performs normal 4000 production/read-only smoke plus data/media/credential preservation, and cleans verified worktrees. Historical 2026-12-05 persistence/seed evidence above remains valid; no canonical fixtures or additional persistence mutation run was needed for these fixes.
